@@ -4999,5 +4999,85 @@ async function handleAiSubmit(e) {
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
+<script>
+// --- SALES + BILLING MERGE, CHITTI PAY ---
+const _t = t; t = k => k === 'leoSales' ? (state.lang === 'ml' ? 'വിൽപന' : 'Sales') : _t(k);
+const _switchTab = switchTab;
+switchTab = id => {
+  _switchTab(id === 'billing' ? 'transactions' : id);
+  if (id === 'billing') document.getElementById('bill-panel')?.classList.remove('hidden');
+};
+function quickSale(method) {
+  const amt = document.getElementById('tx-amount'), amount = parseFloat(amt.value);
+  if (!(amount > 0)) { showToast('തുക അടിക്കൂ'); return amt.focus(); }
+  const desc = document.getElementById('tx-desc').value.trim();
+  if (method === 'credit') {
+    const name = (prompt('ആരുടെ പറ്റ്?') || '').replace(/[<>"'`&]/g,'').trim();
+    if (!name) return;
+    leoApply([{ type: 'credit', name, amount }]);
+  } else {
+    leoUndo = JSON.stringify(state); leoTx('income', method, amount, desc.replace(/[<>]/g,'') || 'വിൽപന'); saveState(); renderAll();
+  }
+  document.getElementById('tx-form').reset(); showToast(_t('savedToast'));
+}
+function setupSales() {
+  const i = NAV_ITEMS.findIndex(n => n.id === 'billing'); if (i < 0) return;
+  NAV_ITEMS.splice(i, 1);
+  Object.assign(NAV_ITEMS.find(n => n.id === 'transactions'), { labelKey: 'leoSales', titleKey: 'leoSales' });
+  const view = document.getElementById('view-transactions'), bill = document.getElementById('view-billing');
+  const panel = Object.assign(document.createElement('div'), { id: 'bill-panel', className: 'hidden space-y-4' });
+  panel.append(...bill.children);
+  const toggle = Object.assign(document.createElement('button'), { type: 'button', textContent: '+ Bill ഉണ്ടാക്കുക', className: 'w-full py-3 rounded-xl border-2 border-emerald-600 text-emerald-600 font-bold text-sm' });
+  toggle.onclick = () => panel.classList.toggle('hidden');
+  view.children[0].after(toggle, panel);
+  const form = document.getElementById('tx-form');
+  document.getElementById('tx-desc').required = false;
+  const methods = form.querySelector('input[name="txMethod"]').closest('label').parentElement, submit = form.querySelector('[type="submit"]');
+  const quick = Object.assign(document.createElement('div'), { className: 'grid grid-cols-3 gap-2' });
+  [['cash','Cash'],['upi','GPay'],['credit','പറ്റ്']].forEach(([m, label]) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, className: 'py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm' });
+    b.onclick = () => quickSale(m); quick.append(b);
+  });
+  form.append(quick);
+  const show = type => { const sale = type === 'income'; quick.classList.toggle('hidden', !sale); methods.classList.add('hidden'); submit.classList.toggle('hidden', sale); };
+  const _set = setTxType; setTxType = type => { _set(type); methods.classList.remove('hidden'); show(type); };
+  form.addEventListener('submit', () => { const d = document.getElementById('tx-desc'); if (!d.value.trim()) d.value = 'ചെലവ്'; }, true);
+  document.addEventListener('submit', e => { if (e.target === form && !document.getElementById('tx-desc').value.trim()) document.getElementById('tx-desc').value = 'ചെലവ്'; }, true);
+  show(txType); renderNav();
+}
+window.addEventListener('load', setupSales);
+
+let leoChittiUndo = null;
+const isChitti = q => /ചിട്ടി|കുറി|chitt?[iy]|\bkuri/i.test(q);
+function chittiPay(name, amount) {
+  const q = String(name).toLowerCase(), found = [];
+  chittiEntries.forEach(g => (g.members || []).forEach(m => { const n = String(m.name || '').toLowerCase(); if (n && q.includes(n)) found.push({ g, m }); }));
+  if (!found.length) return 'ആ പേര് ചിട്ടിയിൽ ഇല്ല. ആദ്യം ചിട്ടി page-ൽ member ആയി ചേർക്കൂ.';
+  if (found.length > 1) return 'ആ പേര് ഒന്നിലധികം ചിട്ടിയിലുണ്ട്. ചിട്ടി page-ൽ നേരിട്ട് ചേർക്കൂ.';
+  leoChittiUndo = JSON.stringify(chittiEntries); leoUndo = null;
+  const { m } = found[0];
+  (m.payments = m.payments || []).unshift({ id: Date.now(), amount, date: new Date().toISOString().split('T')[0] });
+  localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
+  return `${m.name}: ചിട്ടി അടവ് ${formatCurrency(amount)} ചേർത്തു.`;
+}
+const _run = leoRun;
+leoRun = raw => {
+  if (/undo|പഴയപടി/i.test(raw) && !leoUndo && leoChittiUndo) {
+    chittiEntries = JSON.parse(leoChittiUndo); leoChittiUndo = null;
+    localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries)); return 'ചിട്ടി അടവ് പിൻവലിച്ചു.';
+  }
+  const amount = Number((raw.replace(/,(?=\d)/g,'').match(/\d+(\.\d+)?/) || [])[0]);
+  return isChitti(raw) && amount > 0 ? chittiPay(raw, amount) : _run(raw);
+};
+const _apply = leoApply;
+leoApply = actions => {
+  const rest = actions.filter(a => a.type !== 'chitti_pay');
+  const out = rest.length ? [_apply(rest)] : [];
+  actions.filter(a => a.type === 'chitti_pay' && Number(a.amount) > 0 && a.name).forEach(a => out.push(chittiPay(a.name, Number(a.amount))));
+  return out.join(' ');
+};
+const _data = leoData;
+leoData = () => ({ ..._data(), chitti: chittiEntries.flatMap(g => (g.members || []).map(m => m.name)).slice(0,100) });
+</script>
 </body>
 </html>
