@@ -4192,7 +4192,6 @@
                 } else if (hasMalayalam && !mlVoice) {
                     // Phone lacks Malayalam TTS pack: inform user instead of staying silently broken
                     showToast('ഫോണിൽ Malayalam വോയിസ് ഇൻസ്റ്റാൾ ചെയ്തിട്ടില്ല. Settings > Text-to-speech ചെക്ക് ചെയ്യൂ.');
-                    if (enVoice) utterance.voice = enVoice;
                 } else if (enVoice) {
                     utterance.voice = enVoice;
                 }
@@ -4898,7 +4897,13 @@ function leoListen() {
   recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
   recognition.lang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
   recognition.onresult = e => { document.getElementById('ai-input').value = e.results[0][0].transcript; handleAiSubmit(); };
-  recognition.onerror = e => { if (['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)) { leoStopHands(); showToast('മൈക്ക് / ഇന്റർനെറ്റ് പരിശോധിക്കൂ.'); } };
+  recognition.onstart = () => { document.getElementById('ai-input').placeholder = 'കേൾക്കുന്നു... പറയൂ'; };
+  recognition.onerror = e => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    leoStopHands();
+    const why = { 'not-allowed': 'മൈക്ക് permission ഇല്ല', 'service-not-allowed': 'ഈ ബ്രൗസറിൽ voice service അനുവദിക്കുന്നില്ല', 'audio-capture': 'മൈക്ക് കണ്ടെത്തിയില്ല', 'network': 'voice service-ലേക്ക് connection ഇല്ല', 'language-not-supported': 'ഈ ഭാഷ support ഇല്ല' }[e.error] || e.error;
+    aiMessages.push({ role: 'assistant', text: 'Mic പ്രശ്നം: ' + why + ' (' + e.error + ')' }); renderAiMessages();
+  };
   recognition.onend = () => setTimeout(leoListen, 250);
   recognition.start();
 }
@@ -4906,6 +4911,7 @@ function toggleVoiceInput() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return showToast('ഈ ബ്രൗസറിൽ വോയിസ് ഇൻപുട്ട് ഇല്ല.');
   if (leoHands) return leoStopHands();
   leoHands = true;
+  window.speechSynthesis?.cancel();
   document.getElementById('ai-mic-btn').classList.add('animate-pulse','ring-4','ring-rose-500');
   leoListen();
 }
