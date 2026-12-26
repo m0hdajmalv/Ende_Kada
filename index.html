@@ -5102,8 +5102,8 @@ function lineTotal() { $p('pos-line').textContent = formatCurrency((Number($p('p
 const findStock = name => state.stock.find(s => s.name.trim().toLowerCase() === name.trim().toLowerCase());
 function suggest() {
   const q = $p('pos-item').value.trim().toLowerCase();
-  const list = !q ? [] : state.stock.filter(s => s.name.toLowerCase().split(/\s+|\(/).some(w => w.startsWith(q)) || s.name.toLowerCase().startsWith(q))
-    .sort((a, b) => a.name.localeCompare(b.name, state.lang === 'ml' ? 'ml' : 'en')).slice(0, 8);
+  const list = state.stock.filter(s => !q || s.name.toLowerCase().split(/\s+|\(/).some(w => w.startsWith(q)) || s.name.toLowerCase().startsWith(q))
+    .sort((a, b) => a.name.localeCompare(b.name, state.lang === 'ml' ? 'ml' : 'en'));
   $p('pos-suggest').replaceChildren(...list.map(s => mk('button', { type: 'button', className: 'w-full text-left px-3 py-2 border-b border-gray-200 text-sm', textContent: `${s.name} — ₹${s.sellingPrice || 0} (${s.qty || 0} ${s.unit || ''})`,
     onclick: () => { $p('pos-item').value = s.name; $p('pos-price').value = s.sellingPrice || ''; $p('pos-suggest').replaceChildren(); lineTotal(); $p('pos-qty').select(); } })));
   const exact = findStock(q); if (exact) { $p('pos-price').value = exact.sellingPrice || ''; lineTotal(); }
@@ -5164,7 +5164,7 @@ function posSave(method) {
   if (cust) { cust.lastDate = today(); if (note) { cust.note = note; if (cust.history?.[0]) cust.history[0].note += ' · ' + note; } }
   leoUndo = before;
   ['pos-amount','pos-desc','pos-name','pos-phone','pos-open','pos-note','bill-cust-name','bill-cust-phone'].forEach(id => $p(id).value = '');
-  const lastId = items.length ? state.transactions.at(-1)?.id : null;
+  const lastId = items.length && method !== 'credit' ? state.transactions.at(-1)?.id : null;
   posMode('cash'); $p('pos-custbox').classList.add('hidden'); ['pos-item','pos-price'].forEach(id => $p(id).value = ''); $p('pos-qty').value = 1; lineTotal();
   $p('pos-print').classList.toggle('hidden', !lastId); $p('pos-print').onclick = () => makeBillFromTx(lastId);
   saveState(); renderAll(); showToast(_t('savedToast'));
@@ -5190,7 +5190,7 @@ function buildPos() {
   $p('pos-names').replaceChildren(...state.customers.map(c => mk('option', { value: c.name })));
   $p('pos-qty').value = 1; for (const k in keep) if ($p(k)) $p(k).value = keep[k];
   if (custOpen) cust.classList.remove('hidden');
-  $p('pos-item').oninput = suggest; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = fillCustomer;
+  $p('pos-item').oninput = $p('pos-item').onfocus = suggest; $p('pos-suggest').className = 'max-h-60 overflow-y-auto'; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = fillCustomer;
   $p('pos-price').onkeydown = $p('pos-qty').onkeydown = e => { if (e.key === 'Enter') addLine(); };
   posMode(payMode); lineTotal(); posList();
 }
@@ -5207,6 +5207,19 @@ function setupPos() {
   const _toggle = toggleLanguage; toggleLanguage = (...a) => { _toggle(...a); const sale = !$p('pos-root').classList.contains('hidden'); buildPos(); labels(); show(sale); };
 }
 switchTab = id => _switchTab(id === 'billing' ? 'transactions' : id);
+// a patta bill goes only to the customer's account, not to sales
+const _recordBill = recordBillAsSale;
+recordBillAsSale = () => {
+  const credit = document.querySelector('input[name="billPayMethod"]:checked')?.value === 'credit';
+  const count = state.transactions.length, name = $p('bill-cust-name').value.trim() || 'Customer';
+  const summary = state.currentBill.map(i => `${i.name} ${i.qty} × ₹${i.price}`).join(', ');
+  _recordBill();
+  if (!credit || state.transactions.length === count) return;
+  state.transactions.splice(count);
+  const c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
+  if (c?.history?.[0]) c.history[0].note = summary;
+  saveState(); renderAll();
+};
 window.addEventListener('load', setupPos);
 </script>
 </body>
