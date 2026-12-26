@@ -4967,13 +4967,24 @@ async function handleAiSubmit(e) {
   try {
     if (!url || /^undo$/i.test(text)) reply = leoRun(text);
     else {
-      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 12000);
-      let out;
-      try {
-        const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-app-token': localStorage.getItem('leoToken') || '' }, body: JSON.stringify({ message: text, history: aiMessages.slice(-5,-1).map(m => [m.role, m.text]), DATA: leoData() }) });
-        if (!r.ok) throw new Error(r.status);
-        out = await r.json();
-      } catch (err) { reply = '(Offline) ' + leoRun(text); }
+      const body = JSON.stringify({ message: text, history: aiMessages.slice(-5,-1).map(m => [m.role, m.text]), DATA: leoData() });
+      let out, why = '';
+      for (let tryNo = 0; tryNo < 2 && !out; tryNo++) {
+        const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+        try {
+          const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-app-token': localStorage.getItem('leoToken') || '' }, body });
+          const t = await r.text();
+          if (r.ok) out = JSON.parse(t);
+          else {
+            const code = (t.match(/"code":\s*(\d+)/) || t.match(/error code: (\d+)/) || [])[1];
+            why = r.status === 401 ? 'password തെറ്റ്' : code === '429' ? 'free limit കഴിഞ്ഞു' : code === '503' ? 'Gemini തിരക്കിലാണ്' : 'error ' + r.status + (code ? '/' + code : '');
+            if (r.status === 401 || code === '429') break;
+          }
+        } catch (err) { why = err.name === 'AbortError' ? 'മറുപടി വൈകി' : 'connection പ്രശ്നം'; }
+        clearTimeout(timer);
+        if (!out && tryNo === 0) await new Promise(res => setTimeout(res, 1500));
+      }
+      if (!out) reply = '(Offline: ' + why + ') ' + leoRun(text);
       if (out) { const extra = leoApply(Array.isArray(out.actions) ? out.actions : []); reply = [String(out.reply || '').replace(/[<>]/g,''), extra].filter(Boolean).join(' '); }
     }
   } catch (err) { reply = 'ചെയ്യാൻ കഴിഞ്ഞില്ല.'; }
