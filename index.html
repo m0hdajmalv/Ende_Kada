@@ -5102,10 +5102,13 @@ function lineTotal() { $p('pos-line').textContent = formatCurrency((Number($p('p
 const findStock = name => state.stock.find(s => s.name.trim().toLowerCase() === name.trim().toLowerCase());
 function suggest() {
   const q = $p('pos-item').value.trim().toLowerCase();
-  const list = state.stock.filter(s => !q || s.name.toLowerCase().split(/\s+|\(/).some(w => w.startsWith(q)) || s.name.toLowerCase().startsWith(q))
-    .sort((a, b) => a.name.localeCompare(b.name, state.lang === 'ml' ? 'ml' : 'en'));
+  if (!q) return $p('pos-suggest').replaceChildren();
+  let found = state.stock.filter(s => s.name.toLowerCase().startsWith(q) || s.name.toLowerCase().split(/\s+|\(/).some(w => w.startsWith(q)));
+  if (!found.length && q.length > 1) found = state.stock.filter(s => matchesSmartQuery(s.name, q));
+  const list = found.sort((a, b) => a.name.localeCompare(b.name, state.lang === 'ml' ? 'ml' : 'en'));
   $p('pos-suggest').replaceChildren(...list.map(s => mk('button', { type: 'button', className: 'w-full text-left px-3 py-2 border-b border-gray-200 text-sm', textContent: `${s.name} — ₹${s.sellingPrice || 0} (${s.qty || 0} ${s.unit || ''})`,
     onclick: () => { $p('pos-item').value = s.name; $p('pos-price').value = s.sellingPrice || ''; $p('pos-suggest').replaceChildren(); lineTotal(); $p('pos-qty').select(); } })));
+  if (!list.length) $p('pos-suggest').replaceChildren(mk('div', { className: 'px-3 py-2 text-xs', textContent: state.stock.length ? L('No match in stock', 'Stock-ൽ ഇല്ല') : L('Stock is empty. Add items on the Stock page.', 'Stock-ൽ സാധനങ്ങൾ ഇല്ല. Stock page-ൽ ആദ്യം ചേർക്കൂ.') }));
   const exact = findStock(q); if (exact) { $p('pos-price').value = exact.sellingPrice || ''; lineTotal(); }
 }
 function addLine() {
@@ -5185,12 +5188,13 @@ function buildPos() {
     mk('div', { id: 'pos-manual', className: 'grid grid-cols-2 gap-2' }, input('pos-amount', L('Or amount only ₹', 'അല്ലെങ്കിൽ തുക മാത്രം ₹'), 'number'), input('pos-desc', L('Description', 'വിവരണം'))),
     btn(L('Save', 'സേവ് ചെയ്യുക'), () => posSave(payMode), green + ' w-full'),
     mk('button', { id: 'pos-print', type: 'button', textContent: L('Print / share last bill', 'അവസാന ബിൽ print / share'), className: 'hidden w-full py-2 rounded-xl border border-emerald-600 text-sm font-bold' }));
+  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v12' }));
   $p('pos-root') ? $p('pos-root').replaceWith(root) : $p('pos-tabs').after(root);
   $p('pos-name').setAttribute('list', 'pos-names');
   $p('pos-names').replaceChildren(...state.customers.map(c => mk('option', { value: c.name })));
   $p('pos-qty').value = 1; for (const k in keep) if ($p(k)) $p(k).value = keep[k];
   if (custOpen) cust.classList.remove('hidden');
-  $p('pos-item').oninput = $p('pos-item').onfocus = suggest; $p('pos-suggest').className = 'max-h-60 overflow-y-auto'; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = fillCustomer;
+  $p('pos-item').oninput = $p('pos-item').onfocus = $p('pos-item').onclick = suggest; $p('pos-suggest').className = 'max-h-60 overflow-y-auto'; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = fillCustomer;
   $p('pos-price').onkeydown = $p('pos-qty').onkeydown = e => { if (e.key === 'Enter') addLine(); };
   posMode(payMode); lineTotal(); posList();
 }

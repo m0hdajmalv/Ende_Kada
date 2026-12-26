@@ -1,4 +1,4 @@
-const CACHE='entekada-v10';
+const CACHE='entekada-v12';
 const LOCAL=['./','index.html','manifest.json','icon-192.png','icon-512.png','maskable-512.png','privacy.html'];
 const CDN=['https://cdn.tailwindcss.com','https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{
