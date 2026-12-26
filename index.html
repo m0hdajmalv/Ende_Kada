@@ -5079,5 +5079,91 @@ leoApply = actions => {
 const _data = leoData;
 leoData = () => ({ ..._data(), chitti: chittiEntries.flatMap(g => (g.members || []).map(m => m.name)).slice(0,100) });
 </script>
+<script>
+// --- SALES SCREEN ---
+const $p = id => document.getElementById(id);
+const mk = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const box = 'w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-transparent';
+const green = 'py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
+const today = () => new Date().toISOString().split('T')[0];
+// adding to a reopened old bill starts a new bill (fixes the duplicate lock)
+function freshBill() { if (isReprintBill) { state.currentBill = []; isReprintBill = false; } }
+const _addBillItem = addBillItem; addBillItem = e => { freshBill(); _addBillItem(e); };
+const cartItems = () => isReprintBill ? [] : state.currentBill;
+function addToCart(name, price, unit) {
+  freshBill();
+  const hit = state.currentBill.find(i => i.name === name);
+  if (hit) hit.qty = Number(hit.qty) + 1; else state.currentBill.push({ id: Date.now(), name, qty: 1, unit: unit || 'pcs', price: Number(price) || 0 });
+  $p('pos-search').value = ''; saveState(); renderAll();
+}
+function posList() {
+  if (!$p('pos-cart')) return;
+  const q = $p('pos-search').value.trim();
+  const found = state.stock.filter(s => !q || matchesSmartQuery(s.name, q)).slice(0, 12);
+  const chips = found.map(s => mk('button', { type: 'button', className: 'px-3 py-2 rounded-xl border border-emerald-600 text-xs', textContent: `${s.name} ₹${s.sellingPrice || 0} (${s.qty || 0} ${s.unit || ''})`, onclick: () => addToCart(s.name, s.sellingPrice, s.unit) }));
+  if (q && !found.some(s => s.name.toLowerCase() === q.toLowerCase())) chips.push(mk('button', { type: 'button', className: 'px-3 py-2 rounded-xl bg-amber-500 text-white text-xs', textContent: `+ "${q}" ചേർക്കുക`, onclick: () => addToCart(q.replace(/[<>"'`&]/g, ''), 0) }));
+  $p('pos-chips').replaceChildren(...chips);
+  const items = cartItems(), total = items.reduce((a, i) => a + i.qty * i.price, 0);
+  const rows = items.map(i => {
+    const field = key => mk('input', { type: 'number', step: 'any', min: '0', value: i[key] || '', placeholder: key === 'qty' ? 'എണ്ണം' : 'വില', className: 'w-16 px-2 py-1 rounded-lg border border-gray-300 text-sm bg-transparent', onchange: e => { i[key] = Math.max(0, Number(e.target.value) || 0); saveState(); renderAll(); } });
+    return mk('div', { className: 'flex items-center gap-2 text-sm' }, mk('span', { className: 'flex-1', textContent: i.name }), field('qty'), '×', field('price'), mk('b', { textContent: formatCurrency(i.qty * i.price) }), mk('button', { type: 'button', textContent: '✕', className: 'px-2 text-rose-500', onclick: () => removeBillItem(i.id) }));
+  });
+  if (items.length) rows.push(mk('div', { className: 'flex justify-between font-bold border-t pt-2' }, mk('span', { textContent: `${items.length} സാധനം · ആകെ ${formatCurrency(total)}` }), mk('button', { type: 'button', textContent: 'Clear', className: 'text-rose-500', onclick: clearBill })));
+  $p('pos-cart').replaceChildren(...rows);
+  $p('pos-manual').classList.toggle('hidden', items.length > 0);
+}
+function posSave(method) {
+  const items = cartItems(), amount = parseFloat($p('pos-amount').value) || 0;
+  if (items.some(i => !(i.qty > 0 && i.price > 0))) return showToast('എല്ലാ സാധനത്തിനും എണ്ണവും വിലയും കൊടുക്കൂ');
+  const clean = id => $p(id).value.replace(/[<>"'`&]/g, '').trim();
+  let cust = null, note = clean('pos-note');
+  const before = JSON.stringify(state);
+  if (method === 'credit') {
+    const name = clean('pos-name'), opening = parseFloat($p('pos-open').value) || 0;
+    if (!name) return showToast('പേര് കൊടുക്കൂ');
+    cust = state.customers.find(c => c.name.toLowerCase() === name.toLowerCase());
+    if (!cust && !items.length && !amount && !opening) return showToast('തുക അല്ലെങ്കിൽ സാധനം ചേർക്കൂ');
+    if (cust && !items.length && !amount) return showToast('തുക അല്ലെങ്കിൽ സാധനം ചേർക്കൂ');
+    if (!cust) {
+      cust = { id: Date.now(), name, phone: clean('pos-phone') || '0000000000', balance: opening, lastDate: today(), history: opening ? [{ date: today(), type: 'credit', amount: opening, note: 'Opening balance' }] : [] };
+      state.customers.unshift(cust);
+    }
+  } else if (!items.length && !amount) return showToast('സാധനം അല്ലെങ്കിൽ തുക ചേർക്കൂ');
+  if (items.length) {
+    $p('bill-cust-name').value = cust ? cust.name : ''; $p('bill-cust-phone').value = cust && cust.phone !== '0000000000' ? cust.phone : '';
+    document.querySelector(`input[name="billPayMethod"][value="${method}"]`).checked = true;
+    recordBillAsSale();
+  } else if (method === 'credit') {
+    if (amount) { cust.balance += amount; (cust.history = cust.history || []).unshift({ date: today(), type: 'credit', amount, note: 'പറ്റ്' }); }
+  } else leoTx('income', method, amount, clean('pos-desc') || 'വിൽപന');
+  if (cust) { cust.lastDate = today(); if (note) { cust.note = note; if (cust.history?.[0]) cust.history[0].note += ' · ' + note; } }
+  leoUndo = before;
+  ['pos-amount','pos-desc','pos-name','pos-phone','pos-open','pos-note','bill-cust-name','bill-cust-phone'].forEach(id => $p(id).value = '');
+  $p('pos-patta').classList.add('hidden'); saveState(); renderAll(); showToast(_t('savedToast'));
+}
+function setupPos() {
+  const view = $p('view-transactions'), oldForm = view.children[0];
+  const input = (id, placeholder, type = 'text') => mk('input', { id, placeholder, type, className: box });
+  const patta = mk('div', { id: 'pos-patta', className: 'hidden space-y-2' }, input('pos-name', 'Customer പേര്'), input('pos-phone', 'Phone (പുതിയ ആൾക്ക്)', 'tel'), input('pos-open', 'പഴയ ബാക്കി / opening balance (optional)', 'number'), input('pos-note', 'Note (optional)'), mk('button', { type: 'button', className: green + ' w-full', textContent: 'പറ്റ് Save ചെയ്യുക', onclick: () => posSave('credit') }));
+  const names = mk('datalist', { id: 'pos-names' });
+  const sale = mk('div', { className: 'space-y-3 p-4 rounded-2xl border border-gray-200' },
+    input('pos-search', 'സാധനം തിരയുക / പേര് അടിക്കുക'), mk('div', { id: 'pos-chips', className: 'flex flex-wrap gap-2' }), mk('div', { id: 'pos-cart', className: 'space-y-2' }),
+    mk('div', { id: 'pos-manual', className: 'grid grid-cols-2 gap-2' }, input('pos-amount', 'അല്ലെങ്കിൽ തുക മാത്രം ₹', 'number'), input('pos-desc', 'വിവരണം (optional)')),
+    mk('div', { className: 'grid grid-cols-3 gap-2' }, mk('button', { type: 'button', className: green, textContent: 'Cash', onclick: () => posSave('cash') }), mk('button', { type: 'button', className: green, textContent: 'GPay', onclick: () => posSave('upi') }), mk('button', { type: 'button', className: green, textContent: 'പറ്റ്', onclick: () => { patta.classList.toggle('hidden'); names.replaceChildren(...state.customers.map(c => mk('option', { value: c.name, label: formatCurrency(c.balance) }))); } })),
+    patta, names);
+  const tabs = mk('div', { className: 'grid grid-cols-2 gap-2' });
+  const show = isSale => { sale.classList.toggle('hidden', !isSale); oldForm.classList.toggle('hidden', isSale); if (!isSale) setTxType('expense'); [...tabs.children].forEach((b, n) => b.className = (n === 0) === isSale ? green : 'py-3 rounded-xl border border-gray-300 font-bold text-sm'); };
+  tabs.append(mk('button', { type: 'button', textContent: 'വിൽപന', onclick: () => show(true) }), mk('button', { type: 'button', textContent: 'ചെലവ്', onclick: () => show(false) }));
+  view.prepend(tabs, sale);
+  $p('btn-type-income').parentElement.classList.add('hidden');
+  $p('bill-panel').previousElementSibling.classList.add('hidden'); $p('bill-panel').classList.add('hidden');
+  $p('pos-name').setAttribute('list', 'pos-names');
+  $p('pos-search').oninput = posList;
+  const _render = renderBilling; renderBilling = () => { _render(); posList(); };
+  show(true); posList();
+}
+switchTab = id => _switchTab(id === 'billing' ? 'transactions' : id);
+window.addEventListener('load', setupPos);
+</script>
 </body>
 </html>
