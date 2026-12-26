@@ -5188,7 +5188,7 @@ function buildPos() {
     mk('div', { id: 'pos-manual', className: 'grid grid-cols-2 gap-2' }, input('pos-amount', L('Or amount only ₹', 'അല്ലെങ്കിൽ തുക മാത്രം ₹'), 'number'), input('pos-desc', L('Description', 'വിവരണം'))),
     btn(L('Save', 'സേവ് ചെയ്യുക'), () => posSave(payMode), green + ' w-full'),
     mk('button', { id: 'pos-print', type: 'button', textContent: L('Print / share last bill', 'അവസാന ബിൽ print / share'), className: 'hidden w-full py-2 rounded-xl border border-emerald-600 text-sm font-bold' }));
-  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v12' }));
+  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v13' }));
   $p('pos-root') ? $p('pos-root').replaceWith(root) : $p('pos-tabs').after(root);
   $p('pos-name').setAttribute('list', 'pos-names');
   $p('pos-names').replaceChildren(...state.customers.map(c => mk('option', { value: c.name })));
@@ -5216,13 +5216,34 @@ const _recordBill = recordBillAsSale;
 recordBillAsSale = () => {
   const credit = document.querySelector('input[name="billPayMethod"]:checked')?.value === 'credit';
   const count = state.transactions.length, name = $p('bill-cust-name').value.trim() || 'Customer';
+  const items = state.currentBill.map(i => ({ name: i.name, qty: i.qty, unit: i.unit, price: i.price }));
   const summary = state.currentBill.map(i => `${i.name} ${i.qty} × ₹${i.price}`).join(', ');
   _recordBill();
   if (!credit || state.transactions.length === count) return;
   state.transactions.splice(count);
   const c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
-  if (c?.history?.[0]) c.history[0].note = summary;
+  if (c?.history?.[0]) Object.assign(c.history[0], { note: summary, items });
   saveState(); renderAll();
+};
+// patta history: every entry with details and balance
+openPattaHistoryModal = id => {
+  const c = state.customers.find(x => x.id === id); if (!c) return;
+  $p('history-modal-name').textContent = `${c.name} (${formatCurrency(c.balance)})`;
+  let balance = Number(c.balance) || 0;
+  const rows = (c.history || []).map(h => {
+    const credit = h.type === 'credit', after = balance;
+    balance -= credit ? h.amount : -h.amount;
+    const lines = h.items ? h.items.map(i => `${i.name}: ${i.qty} ${i.unit || ''} × ₹${i.price} = ${formatCurrency(i.qty * i.price)}`) : [];
+    const note = h.items ? String(h.note || '').split(' · ').slice(1).join(' · ') : h.note;
+    return mk('div', { className: 'p-3 rounded-xl border border-gray-200 space-y-1' },
+      mk('div', { className: 'flex justify-between gap-2 text-sm font-bold ' + (credit ? 'text-rose-600' : 'text-emerald-600') }, mk('span', { textContent: credit ? L('Credit given', 'പറ്റ് നൽകി') : L('Payment received', 'അടച്ചു') }), mk('span', { textContent: (credit ? '+ ' : '− ') + formatCurrency(h.amount) })),
+      mk('div', { className: 'text-xs opacity-70', textContent: h.date || '' }),
+      ...lines.map(text => mk('div', { className: 'text-xs', textContent: text })),
+      ...(note ? [mk('div', { className: 'text-xs italic', textContent: note })] : []),
+      mk('div', { className: 'text-xs font-bold text-right', textContent: L('Balance: ', 'ബാക്കി: ') + formatCurrency(after) }));
+  });
+  $p('history-modal-list').replaceChildren(...(rows.length ? rows : [mk('p', { className: 'text-xs text-center py-6', textContent: t('noHistoryYet') })]));
+  $p('modal-patta-history').classList.remove('hidden');
 };
 window.addEventListener('load', setupPos);
 </script>
