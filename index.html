@@ -4780,147 +4780,53 @@
         };
     </script>
 <script>
-// --- LEO v2 (Full Shop Actions + Retry + Chitti/Advance/Customer) ---
-let leoUndo = null, leoHands = false, leoBusy = false;
+// --- LEO v2 ---
+let leoUndo = null, leoHands = false;
 const has = (q, re) => re.test(q);
-
 function leoCustomer(raw) {
   const q = raw.toLowerCase();
-  const found = state.customers
-    .filter(c => q.includes((c.name || '').toLowerCase()))
-    .sort((a, b) => b.name.length - a.name.length)[0];
+  const found = state.customers.filter(c => q.includes(c.name.toLowerCase())).sort((a,b) => b.name.length - a.name.length)[0];
   if (found) return { c: found, name: found.name };
-  const name = leoClean(raw)
-    .replace(/വിന്(?=\s|$)|ക്ക്(?=\s|$)/g, '')
-    .replace(/ിന്(?=\s|$)/g, '്')
-    .trim();
+  const name = leoClean(raw).replace(/വിന്(?=\s|$)|ക്ക്(?=\s|$)/g,'').replace(/ിന്(?=\s|$)/g,'്').trim();
   return { c: null, name };
 }
-
 function leoClean(s) {
-  return s
-    .replace(/\d+(\.\d+)?/g, ' ')
-    .replace(/(പറ്റ്|കടം|അഡ്വാൻസ്|രൂപ|തന്നു|അടച്ചു|ചേർക്കൂ|ചേർക്ക്|ചേർത്തോ|എഴുതൂ|എഴുത്|കൊടുത്തു|ബില്ലിൽ|ബില്ല്|ബിൽ|സ്റ്റോക്കിൽ|സ്റ്റോക്ക്|തീർന്നു|കുറവാണ്|കുറവ്|വില|കിലോ|ലിറ്റർ|പാക്കറ്റ്|എണ്ണം|എത്ര|ഓർമ്മിപ്പിക്കൂ)/g, ' ')
-    .replace(/\b(patta|pattu|patt|credit|advance|rs|rupees|thannu|adachu|add|cheyyu|bill|billil|stock|theernnu|kuravu|vila|price|kg|kilo|litre|liter|pkt|packet|pcs|remind|reminder|whatsapp|ethra)\b/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  return s.replace(/\d+(\.\d+)?/g,' ').replace(/(പറ്റ്|കടം|രൂപ|തന്നു|അടച്ചു|ചേർക്കൂ|ചേർക്ക്|ചേർത്തോ|എഴുതൂ|എഴുത്|കൊടുത്തു|ബില്ലിൽ|ബില്ല്|ബിൽ|സ്റ്റോക്കിൽ|സ്റ്റോക്ക്|തീർന്നു|കുറവാണ്|കുറവ്|വില|കിലോ|ലിറ്റർ|പാക്കറ്റ്|എണ്ണം|എത്ര|ഓർമ്മിപ്പിക്കൂ)/g,' ')
+    .replace(/\b(patta|pattu|patt|credit|rs|rupees|thannu|adachu|add|cheyyu|bill|billil|stock|theernnu|kuravu|vila|price|kg|kilo|litre|liter|pkt|packet|pcs|remind|reminder|whatsapp|ethra)\b/gi,' ').replace(/\s+/g,' ').trim();
 }
-
 function leoStock(name) {
   return name ? state.stock.find(s => matchesSmartQuery(s.name, name)) : null;
 }
-
-function leoStatus(i) {
-  i.status = i.qty <= 0 ? 'out' : (i.qty <= (i.lowStockAlert || 0) ? 'low' : 'in');
-}
-
+function leoStatus(i) { i.status = i.qty <= 0 ? 'out' : (i.qty <= (i.lowStockAlert || 0) ? 'low' : 'in'); }
 function leoTx(type, method, amount, desc) {
   const now = new Date();
-  state.transactions.push({
-    id: Date.now() + Math.floor(Math.random() * 100),
-    type,
-    method,
-    amount,
-    desc,
-    date: now.toISOString().split('T')[0],
-    time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-  });
+  state.transactions.push({ id: Date.now(), type, method, amount, desc, date: now.toISOString().split('T')[0], time: now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) });
 }
-
-function leoEnsureCustomer(name, phone = '0000000000', note = '') {
-  const cleanName = String(name || '').replace(/[<>"'`&]/g, '').trim();
-  if (!cleanName) return null;
-  let c = state.customers.find(x => (x.name || '').toLowerCase() === cleanName.toLowerCase());
-  if (!c) {
-    const today = new Date().toISOString().split('T')[0];
-    c = {
-      id: Date.now() + Math.floor(Math.random() * 1000),
-      name: cleanName,
-      phone: String(phone || '0000000000').trim() || '0000000000',
-      balance: 0,
-      advance: 0,
-      lastDate: today,
-      note: String(note || '').trim(),
-      history: []
-    };
-    state.customers.unshift(c);
-  }
-  return c;
-}
-
 function leoRun(raw) {
-  const q = raw.toLowerCase()
-    .replace(/,(?=\d)/g, '')
-    .replace(/ആയിരം/g, '1000')
-    .replace(/അഞ്ഞൂറ്/g, '500')
-    .replace(/ഇരുനൂറ്/g, '200')
-    .replace(/നൂറ്/g, '100')
-    .trim();
-  const nums = (q.match(/\d+(\.\d+)?/g) || []).map(Number);
-  const n = nums[0] || 0;
-  const unit = has(q, /കിലോ|\bkg\b|kilo/) ? 'kg'
-    : has(q, /ലിറ്റർ|lit(re|er)/) ? 'L'
-    : has(q, /പാക്കറ്റ്|packet|pkt/) ? 'pkt' : 'pcs';
+  const q = raw.toLowerCase().replace(/,(?=\d)/g,'').replace(/ആയിരം/g,'1000').replace(/അഞ്ഞൂറ്/g,'500').replace(/ഇരുനൂറ്/g,'200').replace(/നൂറ്/g,'100').trim();
+  const nums = (q.match(/\d+(\.\d+)?/g) || []).map(Number), n = nums[0] || 0;
+  const unit = has(q,/കിലോ|\bkg\b|kilo/) ? 'kg' : has(q,/ലിറ്റർ|lit(re|er)/) ? 'L' : has(q,/പാക്കറ്റ്|packet|pkt/) ? 'pkt' : 'pcs';
+  const change = fn => { leoUndo = JSON.stringify(state); const r = fn(); saveState(); renderAll(); return r; };
 
-  const change = fn => {
-    leoUndo = JSON.stringify({ state, chittiEntries });
-    const r = fn();
-    saveState();
-    localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
-    renderAll();
-    return r;
-  };
-
-  if (has(q, /undo|പഴയപടി|വേണ്ടായിരുന്നു|തെറ്റി/)) {
+  if (has(q,/undo|പഴയപടി|വേണ്ടായിരുന്നു|തെറ്റി/)) {
     if (!leoUndo) return 'മാറ്റാൻ ഒന്നുമില്ല.';
-    const snap = JSON.parse(leoUndo);
-    state = snap.state;
-    chittiEntries = snap.chittiEntries || chittiEntries;
-    leoUndo = null;
-    saveState();
-    localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
-    renderAll();
-    return 'അവസാനത്തെ മാറ്റം പിൻവലിച്ചു.';
+    state = JSON.parse(leoUndo); leoUndo = null; saveState(); renderAll(); return 'അവസാനത്തെ മാറ്റം പിൻവലിച്ചു.';
   }
-  if (has(q, /night mode|dark|നൈറ്റ്/)) {
-    applyTheme('dark');
-    localStorage.setItem('enteKadaTheme', 'dark');
-    return 'നൈറ്റ് മോഡ് ഓൺ.';
-  }
-  if (has(q, /light mode|ലൈറ്റ് മോഡ്/)) {
-    applyTheme('light');
-    localStorage.setItem('enteKadaTheme', 'light');
-    return 'ലൈറ്റ് മോഡ് ഓൺ.';
-  }
-  if (has(q, /തുറക്ക്|തുറക്കൂ|കാണിക്ക്|കാണിക്കൂ|open|show|thurakk|kanik/)) {
-    const map = [
-      [/റിപ്പോർട്ട്|report/, openReportModal],
-      [/ചിട്ടി|കുറി|chitti/, openChittiModal],
-      [/പറ്റ്|patt/, () => switchTab('patta')],
-      [/ബിൽ|ബില്ല്|bill/, () => switchTab('billing')],
-      [/സ്റ്റോക്ക്|stock/, () => switchTab('stock')],
-      [/കണക്ക്|ledger|kanakk/, () => switchTab('transactions')],
-      [/ഹോം|home/, () => switchTab('home')]
-    ];
+  if (has(q,/night mode|dark|നൈറ്റ്/)) { applyTheme('dark'); localStorage.setItem('enteKadaTheme','dark'); return 'നൈറ്റ് മോഡ് ഓൺ.'; }
+  if (has(q,/light mode|ലൈറ്റ് മോഡ്/)) { applyTheme('light'); localStorage.setItem('enteKadaTheme','light'); return 'ലൈറ്റ് മോഡ് ഓൺ.'; }
+  if (has(q,/തുറക്ക്|തുറക്കൂ|കാണിക്ക്|കാണിക്കൂ|open|show|thurakk|kanik/)) {
+    const map = [[/റിപ്പോർട്ട്|report/,openReportModal],[/ചിട്ടി|കുറി|chitti/,openChittiModal],[/പറ്റ്|patt/,()=>switchTab('patta')],[/ബിൽ|ബില്ല്|bill/,()=>switchTab('billing')],[/സ്റ്റോക്ക്|stock/,()=>switchTab('stock')],[/കണക്ക്|ledger|kanakk/,()=>switchTab('transactions')],[/ഹോം|home/,()=>switchTab('home')]];
     const m = map.find(x => x[0].test(q));
-    if (m) {
-      closeModal('modal-ai-assistant');
-      leoStopHands();
-      m[1]();
-      return 'തുറന്നു.';
-    }
+    if (m) { closeModal('modal-ai-assistant'); leoStopHands(); m[1](); return 'തുറന്നു.'; }
   }
-  if (has(q, /(ബിൽ|ബില്ല്|bill).*(സേവ്|അടിക്ക്|പൂർത്തി|save|done)/)) {
+  if (has(q,/(ബിൽ|ബില്ല്|bill).*(സേവ്|അടിക്ക്|പൂർത്തി|save|done)/)) {
     if (!state.currentBill.length) return 'ബില്ലിൽ സാധനങ്ങൾ ഇല്ല.';
-    const pay = has(q, /upi|gpay|ജിപേ/) ? 'upi' : has(q, /പറ്റ്|patt|credit/) ? 'credit' : 'cash';
-    if (pay === 'credit' && !document.getElementById('bill-cust-name').value.trim()) {
-      return 'പറ്റ് ബില്ലിന് ആദ്യം കസ്റ്റമറുടെ പേര് ബില്ലിൽ ചേർക്കൂ.';
-    }
+    const pay = has(q,/upi|gpay|ജിപേ/) ? 'upi' : has(q,/പറ്റ്|patt|credit/) ? 'credit' : 'cash';
+    if (pay === 'credit' && !document.getElementById('bill-cust-name').value.trim()) return 'പറ്റ് ബില്ലിന് ആദ്യം കസ്റ്റമറുടെ പേര് ബില്ലിൽ ചേർക്കൂ.';
     document.querySelector(`input[name="billPayMethod"][value="${pay}"]`).checked = true;
-    change(() => recordBillAsSale());
-    return 'ബിൽ വിൽപനയായി ചേർത്തു.';
+    change(() => recordBillAsSale()); return 'ബിൽ വിൽപനയായി ചേർത്തു.';
   }
-  if (has(q, /ബില്ലിൽ|ബില്ലില്‍|billil|add to bill/)) {
+  if (has(q,/ബില്ലിൽ|ബില്ലില്‍|billil|add to bill/)) {
     const name = leoClean(q), item = leoStock(name);
     const qty = nums.length > 1 ? nums[0] : (item?.sellingPrice ? n || 1 : 1);
     const price = nums.length > 1 ? nums[1] : (item?.sellingPrice || n);
@@ -4928,263 +4834,151 @@ function leoRun(raw) {
     change(() => state.currentBill.push({ id: Date.now(), name: item?.name || name, qty, unit: item?.unit || unit, price }));
     return `ബില്ലിൽ ${qty} ${item?.name || name}, ${formatCurrency(price)} വീതം ചേർത്തു.`;
   }
-  if (has(q, /ഓർമ്മിപ്പിക്കൂ|remind/)) {
-    const { c } = leoCustomer(raw);
-    if (!c) return 'ആ പേരിൽ കസ്റ്റമർ ഇല്ല.';
-    openPattaWhatsApp(c.id);
-    leoStopHands();
-    return 'സന്ദേശം തയ്യാർ. Send അമർത്തൂ.';
+  if (has(q,/ഓർമ്മിപ്പിക്കൂ|remind/)) {
+    const { c } = leoCustomer(raw); if (!c) return 'ആ പേരിൽ കസ്റ്റമർ ഇല്ല.';
+    openPattaWhatsApp(c.id); leoStopHands(); return 'സന്ദേശം തയ്യാർ. Send അമർത്തൂ.';
   }
-  if (has(q, /തീർന്നു|കുറവ|theernnu|kuravu|സ്റ്റോക്കിൽ|വില|\bvila\b|price/) || (n && has(q, /സ്റ്റോക്ക്|stock/))) {
+  if (has(q,/തീർന്നു|കുറവ|theernnu|kuravu|സ്റ്റോക്കിൽ|വില|\bvila\b|price/) || (n && has(q,/സ്റ്റോക്ക്|stock/))) {
     const name = leoClean(q);
     if (name) {
       let item = leoStock(name);
-      if (has(q, /വില|\bvila\b|price/) && !n) {
-        return item ? `${item.name} വില ${formatCurrency(item.sellingPrice)}.` : 'ആ സാധനം സ്റ്റോക്കിൽ ഇല്ല.';
+      if (has(q,/വില|\bvila\b|price/)) {
+        if (!n) return item ? `${item.name} വില ${formatCurrency(item.sellingPrice)}.` : 'ആ സാധനം സ്റ്റോക്കിൽ ഇല്ല.';
       }
       return change(() => {
-        if (!item) {
-          item = { id: Date.now(), name, category: 'Grocery', unit, qty: 0, sellingPrice: 0, lowStockAlert: 5, status: 'in' };
-          state.stock.unshift(item);
-        }
-        if (has(q, /വില|\bvila\b|price/)) { item.sellingPrice = n; return `${item.name} വില ${formatCurrency(n)} ആക്കി.`; }
-        if (has(q, /തീർന്നു|theernnu/)) { item.qty = 0; item.status = 'out'; return `${item.name} തീർന്നതായി മാർക്ക് ചെയ്തു.`; }
+        if (!item) { item = { id: Date.now(), name, category: 'Grocery', unit, qty: 0, sellingPrice: 0, lowStockAlert: 5, status: 'in' }; state.stock.unshift(item); }
+        if (has(q,/വില|\bvila\b|price/)) { item.sellingPrice = n; return `${item.name} വില ${formatCurrency(n)} ആക്കി.`; }
+        if (has(q,/തീർന്നു|theernnu/)) { item.qty = 0; item.status = 'out'; return `${item.name} തീർന്നതായി മാർക്ക് ചെയ്തു.`; }
         if (!n) { item.status = 'low'; return `${item.name} കുറവാണെന്ന് മാർക്ക് ചെയ്തു.`; }
-        item.qty = (Number(item.qty) || 0) + n;
-        leoStatus(item);
-        return `${item.name} സ്റ്റോക്ക് ഇപ്പോൾ ${item.qty} ${item.unit}.`;
+        item.qty = (Number(item.qty) || 0) + n; leoStatus(item); return `${item.name} സ്റ്റോക്ക് ഇപ്പോൾ ${item.qty} ${item.unit}.`;
       });
     }
   }
-  const paid = has(q, /തന്നു|അടച്ചു|thannu|adachu/), credit = has(q, /പറ്റ്|കടം|\bpatt|credit/);
-  if (n && (paid || credit) && !has(q, /ചെലവ്|expense/)) {
+  const paid = has(q,/തന്നു|അടച്ചു|thannu|adachu/), credit = has(q,/പറ്റ്|കടം|\bpatt|credit/);
+  if (n && (paid || credit) && !has(q,/ചെലവ്|expense/)) {
     const { c, name } = leoCustomer(raw);
     if (!name) return 'ആരുടെ പേരിലാണ്?';
     if (paid && !c) return `${name} എന്ന പേരിൽ പറ്റ് ഇല്ല.`;
     return change(() => {
-      const cust = c || leoEnsureCustomer(name);
+      const cust = c || { id: Date.now(), name, phone: '0000000000', balance: 0, history: [] };
+      if (!c) state.customers.unshift(cust);
       const type = paid ? 'payment' : 'credit';
-      cust.balance = paid ? Math.max(0, (cust.balance || 0) - n) : (cust.balance || 0) + n;
+      cust.balance = paid ? Math.max(0, cust.balance - n) : cust.balance + n;
       cust.lastDate = new Date().toISOString().split('T')[0];
       (cust.history = cust.history || []).unshift({ date: cust.lastDate, type, amount: n, note: 'Leo' });
       return `${cust.name}: ${formatCurrency(n)} ${paid ? 'കിട്ടി' : 'പറ്റ് ചേർത്തു'}. ബാക്കി ${formatCurrency(cust.balance)}.`;
     });
   }
-  if (n && has(q, /ചെലവ്|expense|chilav/)) {
-    return change(() => { leoTx('expense', 'cash', n, raw); return `${formatCurrency(n)} ചെലവ് ചേർത്തു.`; });
-  }
-  if (n && has(q, /gpay|upi|ജിപേ|കിട്ടി|വിൽപന|വരവ്|sale|kitti/)) {
-    const m = has(q, /gpay|upi|ജിപേ/) ? 'upi' : 'cash';
-    return change(() => { leoTx('income', m, n, raw); return `${formatCurrency(n)} ${m === 'upi' ? 'UPI' : 'ക്യാഷ്'} വിൽപന ചേർത്തു.`; });
+  if (n && has(q,/ചെലവ്|expense|chilav/)) return change(() => { leoTx('expense','cash',n,raw); return `${formatCurrency(n)} ചെലവ് ചേർത്തു.`; });
+  if (n && has(q,/gpay|upi|ജിപേ|കിട്ടി|വിൽപന|വരവ്|sale|kitti/)) {
+    const m = has(q,/gpay|upi|ജിപേ/) ? 'upi' : 'cash';
+    return change(() => { leoTx('income',m,n,raw); return `${formatCurrency(n)} ${m === 'upi' ? 'UPI' : 'ക്യാഷ്'} വിൽപന ചേർത്തു.`; });
   }
   const { c } = leoCustomer(raw);
   if (c) return `${c.name} പറ്റ് ബാക്കി ${formatCurrency(c.balance)}.`;
   return runLocalShopAiParser(raw).reply;
 }
-
-function leoStopHands() {
-  leoHands = false;
-  recognition?.abort();
-  document.getElementById('ai-mic-btn')?.classList.remove('animate-pulse', 'ring-4', 'ring-rose-500');
+function handleAiSubmit(e) {
+  e?.preventDefault?.();
+  const input = document.getElementById('ai-input'), text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const reply = leoRun(text);
+  aiMessages.push({ role: 'user', text }, { role: 'assistant', text: reply });
+  renderAiMessages(); speakText(reply);
 }
-
+function leoStopHands() {
+  leoHands = false; recognition?.abort();
+  document.getElementById('ai-mic-btn').classList.remove('animate-pulse','ring-4','ring-rose-500');
+}
 function leoListen() {
   if (!leoHands) return;
-  if (document.getElementById('modal-ai-assistant')?.classList.contains('hidden')) return leoStopHands();
+  if (document.getElementById('modal-ai-assistant').classList.contains('hidden')) return leoStopHands();
   if (leoBusy || window.speechSynthesis?.speaking) return setTimeout(leoListen, 300);
   recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
   recognition.lang = state.lang === 'ml' ? 'ml-IN' : 'en-IN';
-  recognition.onresult = e => {
-    document.getElementById('ai-input').value = e.results[0][0].transcript;
-    handleAiSubmit();
-  };
-  recognition.onerror = e => {
-    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network'].includes(e.error)) {
-      leoStopHands();
-      showToast('മൈക്ക് / ഇന്റർനെറ്റ് പരിശോധിക്കൂ.');
-    }
-  };
+  recognition.onresult = e => { document.getElementById('ai-input').value = e.results[0][0].transcript; handleAiSubmit(); };
+  recognition.onerror = e => { if (['not-allowed','service-not-allowed','audio-capture','network'].includes(e.error)) { leoStopHands(); showToast('മൈക്ക് / ഇന്റർനെറ്റ് പരിശോധിക്കൂ.'); } };
   recognition.onend = () => setTimeout(leoListen, 250);
   recognition.start();
 }
-
 function toggleVoiceInput() {
   if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return showToast('ഈ ബ്രൗസറിൽ വോയിസ് ഇൻപുട്ട് ഇല്ല.');
   if (leoHands) return leoStopHands();
   leoHands = true;
-  document.getElementById('ai-mic-btn')?.classList.add('animate-pulse', 'ring-4', 'ring-rose-500');
+  document.getElementById('ai-mic-btn').classList.add('animate-pulse','ring-4','ring-rose-500');
   leoListen();
 }
-
+// --- LEO ONLINE AI ---
+let leoBusy = false;
 function leoSetup() {
   const url = prompt('Worker URL:', localStorage.getItem('leoUrl') || '');
   if (url === null) return;
   const token = prompt('App password:', localStorage.getItem('leoToken') || '');
   if (token === null) return;
-  localStorage.setItem('leoUrl', url.trim());
-  localStorage.setItem('leoToken', token.trim());
+  localStorage.setItem('leoUrl', url.trim()); localStorage.setItem('leoToken', token.trim());
 }
-
 function leoData() {
   return {
-    customers: state.customers.slice(0, 100).map(c => ({ name: c.name, balance: c.balance || 0, advance: c.advance || 0 })),
-    stock: state.stock.filter(s => s.qty || s.sellingPrice || s.status !== 'in').slice(0, 150).map(s => [s.name, s.qty, s.unit, s.sellingPrice, s.status]),
+    customers: state.customers.slice(0,100).map(c => ({ name: c.name, balance: c.balance })),
+    stock: state.stock.filter(s => s.qty || s.sellingPrice || s.status !== 'in').slice(0,150).map(s => [s.name, s.qty, s.unit, s.sellingPrice, s.status]),
     today: state.transactions.filter(t => t.date === new Date().toISOString().split('T')[0]).slice(-60).map(t => [t.type, t.method, t.amount]),
-    bill: state.currentBill.map(i => [i.name, i.qty, i.price]),
-    chitti: (chittiEntries || []).slice(0, 30).map(g => ({ id: g.id, name: g.groupName || g.name, members: (g.members || []).map(m => m.name) }))
+    bill: state.currentBill.map(i => [i.name, i.qty, i.price])
   };
 }
-
 function leoApply(actions) {
-  if (!Array.isArray(actions) || !actions.length) return '';
-  if (actions.some(a => a && a.type === 'undo')) return leoRun('undo');
-
-  const before = JSON.stringify({ state, chittiEntries });
-  const errors = [];
-  const today = new Date().toISOString().split('T')[0];
-
+  if (actions.some(a => a.type === 'undo')) return leoRun('undo');
+  const before = JSON.stringify(state), errors = [], today = new Date().toISOString().split('T')[0];
   for (const a of actions) {
-    if (!a || !a.type) continue;
-    const type = String(a.type).toLowerCase().trim();
-    const n = Number(a.amount || 0);
-    const name = String(a.name || '').replace(/[<>"'`&]/g, '').trim();
+    const n = Number(a.amount), name = String(a.name || '').replace(/[<>"'`&]/g,'').trim();
     const item = leoStock(name);
-
-    if (type === 'customer_add' && name) {
-      leoEnsureCustomer(name, a.phone, a.note);
-    } else if (type === 'advance' && name && n > 0) {
-      const c = leoEnsureCustomer(name, a.phone, a.note);
-      let rem = n;
-      if ((c.balance || 0) > 0) {
-        const used = Math.min(c.balance, rem);
-        c.balance -= used;
-        rem -= used;
-      }
-      c.advance = (c.advance || 0) + rem;
-      c.lastDate = today;
-      (c.history = c.history || []).unshift({ date: today, type: 'advance', amount: n, note: a.note || 'Advance (Leo)' });
-      leoTx('income', a.method === 'upi' ? 'upi' : 'cash', n, `${name} Advance`);
-    } else if ((type === 'sale' || type === 'expense') && n > 0) {
-      leoTx(type === 'sale' ? 'income' : 'expense', a.method === 'upi' ? 'upi' : 'cash', n, String(a.note || 'Leo').replace(/[<>]/g, ''));
-    } else if ((type === 'credit' || type === 'payment') && n > 0 && name) {
-      let c = state.customers.find(x => (x.name || '').toLowerCase() === name.toLowerCase());
-      if (!c && type === 'payment') { errors.push(name + ' ലിസ്റ്റിൽ ഇല്ല.'); continue; }
-      if (!c) c = leoEnsureCustomer(name);
-      c.balance = type === 'credit' ? (c.balance || 0) + n : Math.max(0, (c.balance || 0) - n);
-      c.lastDate = today;
-      (c.history = c.history || []).unshift({ date: today, type, amount: n, note: a.note || 'Leo' });
-    } else if (/^stock_/.test(type) && name) {
+    if ((a.type === 'sale' || a.type === 'expense') && n > 0) leoTx(a.type === 'sale' ? 'income' : 'expense', a.method === 'upi' ? 'upi' : 'cash', n, String(a.note || 'Leo').replace(/[<>]/g,''));
+    else if ((a.type === 'credit' || a.type === 'payment') && n > 0 && name) {
+      let c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!c && a.type === 'payment') { errors.push(name + ' ലിസ്റ്റിൽ ഇല്ല.'); continue; }
+      if (!c) state.customers.unshift(c = { id: Date.now() + Math.random(), name, phone: '0000000000', balance: 0, history: [] });
+      c.balance = a.type === 'credit' ? c.balance + n : Math.max(0, c.balance - n);
+      c.lastDate = today; (c.history = c.history || []).unshift({ date: today, type: a.type, amount: n, note: 'Leo' });
+    } else if (/^stock_/.test(a.type) && name) {
       let s = item;
-      if (!s) state.stock.unshift(s = { id: Date.now() + Math.floor(Math.random() * 1000), name, category: 'Grocery', unit: a.unit || 'pcs', qty: 0, sellingPrice: 0, lowStockAlert: 5, status: 'in' });
-      if (type === 'stock_price') s.sellingPrice = Number(a.price) || s.sellingPrice;
-      else if (type === 'stock_set') { s.qty = Math.max(0, Number(a.qty) || 0); leoStatus(s); }
-      else { s.qty = type === 'stock_out' ? 0 : (Number(s.qty) || 0) + (Number(a.qty) || 0); leoStatus(s); }
-    } else if (type === 'bill_add' && name) {
+      if (!s) state.stock.unshift(s = { id: Date.now() + Math.floor(Math.random()*1000), name, category: 'Grocery', unit: a.unit || 'pcs', qty: 0, sellingPrice: 0, lowStockAlert: 5, status: 'in' });
+      if (a.type === 'stock_price') s.sellingPrice = Number(a.price) || s.sellingPrice;
+      else { s.qty = a.type === 'stock_out' ? 0 : (Number(s.qty) || 0) + (Number(a.qty) || 0); leoStatus(s); }
+    } else if (a.type === 'bill_add' && name) {
       const price = Number(a.price) || item?.sellingPrice;
-      if (price) state.currentBill.push({ id: Date.now() + Math.floor(Math.random() * 1000), name, qty: Number(a.qty) || 1, unit: a.unit || item?.unit || 'pcs', price });
-    } else if (type === 'bill_save') {
-      saveState();
-      const r = leoRun('ബിൽ സേവ് ' + (a.method === 'upi' ? 'upi' : a.method === 'credit' ? 'credit' : ''));
-      if (r) errors.push(r);
-    } else if (type === 'chitti_pay' && n > 0) {
-      const grp = chittiEntries.find(g => !a.group || (g.groupName || g.name || '').toLowerCase().includes(String(a.group).toLowerCase())) || chittiEntries[0];
-      if (grp && Array.isArray(grp.members)) {
-        const mem = grp.members.find(m => (m.name || '').toLowerCase().includes(String(a.member || name || '').toLowerCase()));
-        if (mem) {
-          mem.payments = mem.payments || [];
-          mem.payments.unshift({ id: Date.now(), amount: n, date: today });
-          localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
-        }
-      }
-    } else if (type === 'theme' && (a.mode === 'dark' || a.mode === 'light')) {
-      applyTheme(a.mode);
-      localStorage.setItem('enteKadaTheme', a.mode);
-    } else if (type === 'open') {
-      leoRun('open ' + (a.page === 'transactions' ? 'ledger' : a.page === 'billing' ? 'bill' : a.page));
-    } else if (type === 'remind') {
-      const c = state.customers.find(x => x.name === a.name || x.name === name);
-      if (c) { openPattaWhatsApp(c.id); leoStopHands(); }
-    }
+      if (price) state.currentBill.push({ id: Date.now() + Math.floor(Math.random()*1000), name, qty: Number(a.qty) || 1, unit: a.unit || item?.unit || 'pcs', price });
+    } else if (a.type === 'bill_save') { saveState(); errors.push(leoRun('ബിൽ സേവ് ' + (a.method === 'upi' ? 'upi' : a.method === 'credit' ? 'credit' : ''))); }
+    else if (a.type === 'open') leoRun('open ' + (a.page === 'transactions' ? 'ledger' : a.page === 'billing' ? 'bill' : a.page));
+    else if (a.type === 'remind') { const c = state.customers.find(x => x.name === a.name); if (c) { openPattaWhatsApp(c.id); leoStopHands(); } }
   }
-
-  if (JSON.stringify({ state, chittiEntries }) !== before) leoUndo = before;
-  saveState();
-  renderAll();
+  if (JSON.stringify(state) !== before) leoUndo = before;
+  saveState(); renderAll();
   return errors.join(' ');
 }
-
-async function fetchWorkerWithRetry(url, token, payload) {
-  const maxAttempts = 3;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 25000);
-    try {
-      const r = await fetch(url, {
-        method: 'POST',
-        signal: ctl.signal,
-        headers: { 'content-type': 'application/json', 'x-app-token': token || '' },
-        body: payload
-      });
-      clearTimeout(timer);
-      if (r.ok) return await r.json();
-      if ([429, 500, 502, 503, 504].includes(r.status) && attempt < maxAttempts) {
-        await new Promise(res => setTimeout(res, attempt * 1000));
-        continue;
-      }
-      throw new Error(String(r.status));
-    } catch (err) {
-      clearTimeout(timer);
-      if (attempt < maxAttempts) {
-        await new Promise(res => setTimeout(res, attempt * 1000));
-        continue;
-      }
-      throw err;
-    }
-  }
-}
-
 async function handleAiSubmit(e) {
   e?.preventDefault?.();
-  const input = document.getElementById('ai-input');
-  const text = input.value.trim();
+  const input = document.getElementById('ai-input'), text = input.value.trim();
   if (!text || leoBusy) return;
   input.value = '';
   if (/^ai setup$/i.test(text)) return leoSetup();
-
   leoBusy = true;
-  aiMessages.push({ role: 'user', text });
-  renderAiMessages();
-
-  let reply = '';
-  const url = (localStorage.getItem('leoUrl') || '').trim();
+  aiMessages.push({ role: 'user', text }); renderAiMessages();
+  let reply, url = localStorage.getItem('leoUrl');
   try {
-    if (!url || /^undo$/i.test(text)) {
-      reply = leoRun(text);
-    } else {
-      const payload = JSON.stringify({
-        message: text,
-        history: aiMessages.slice(-5, -1).map(m => [m.role, m.text]),
-        DATA: leoData()
-      });
-      let out = null;
+    if (!url || /^undo$/i.test(text)) reply = leoRun(text);
+    else {
+      const ctl = new AbortController(); setTimeout(() => ctl.abort(), 12000);
+      let out;
       try {
-        out = await fetchWorkerWithRetry(url, localStorage.getItem('leoToken'), payload);
-      } catch (err) {
-        reply = '(Offline) ' + leoRun(text);
-      }
-      if (out) {
-        const extra = leoApply(Array.isArray(out.actions) ? out.actions : []);
-        reply = [String(out.reply || '').replace(/[<>]/g, ''), extra].filter(Boolean).join(' ');
-      }
+        const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-app-token': localStorage.getItem('leoToken') || '' }, body: JSON.stringify({ message: text, history: aiMessages.slice(-5,-1).map(m => [m.role, m.text]), DATA: leoData() }) });
+        if (!r.ok) throw new Error(r.status);
+        out = await r.json();
+      } catch (err) { reply = '(Offline) ' + leoRun(text); }
+      if (out) { const extra = leoApply(Array.isArray(out.actions) ? out.actions : []); reply = [String(out.reply || '').replace(/[<>]/g,''), extra].filter(Boolean).join(' '); }
     }
-  } catch (err) {
-    reply = 'ചെയ്യാൻ കഴിഞ്ഞില്ല.';
-  }
-
+  } catch (err) { reply = 'ചെയ്യാൻ കഴിഞ്ഞില്ല.'; }
   aiMessages.push({ role: 'assistant', text: reply });
-  renderAiMessages();
-  speakText(reply);
-  leoBusy = false;
+  renderAiMessages(); speakText(reply); leoBusy = false;
 }
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
