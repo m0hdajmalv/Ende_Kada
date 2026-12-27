@@ -201,6 +201,13 @@ body.dark-mode #view-home button[onclick]{background:#1d2338!important;color:#e8
 button.bg-emerald-600:has(.fa-whatsapp),a.bg-emerald-600:has(.fa-whatsapp){background:#25D366!important}
 [class*="bg-[#25D366]"] .fa-whatsapp,[class*="bg-green-"] .fa-whatsapp,button.bg-emerald-600 .fa-whatsapp,a.bg-emerald-600 .fa-whatsapp,#bill-wa-direct-link .fa-whatsapp{color:#fff}
 </style>
+<style>
+#home-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#view-home #home-tools button{min-height:5.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1px solid #ddd9ee;background:#fff;font-weight:600}
+#view-home #home-tools button i{font-size:22px;color:#6d4aee}
+#view-home #home-tools button span{font-size:12px}
+body:has(#view-home:not(.hidden)) #tk-btn:has(b[hidden]){display:none}
+</style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
 
@@ -366,7 +373,8 @@ button.bg-emerald-600:has(.fa-whatsapp),a.bg-emerald-600:has(.fa-whatsapp){backg
                     </div>
                 </div>
 
-                <!-- Summary Alerts Row (Patta Total & Low Stock) -->
+                <div id="home-tools"><button type="button" onclick="openTool('calc')" class="tk-tile"><i class="fa-solid fa-calculator"></i><span>Calculator</span></button><button type="button" onclick="openTool('notes')" class="tk-tile"><i class="fa-solid fa-note-sticky"></i><span>Notepad</span></button><button type="button" onclick="openTool('rem')" class="tk-tile"><i class="fa-solid fa-bell"></i><span>Reminder</span></button><button type="button" onclick="openTool('patta')" class="tk-tile"><i class="fa-solid fa-comment-dollar"></i><span>പറ്റ് Remind</span></button><button type="button" onclick="openTool('sup')" class="tk-tile"><i class="fa-solid fa-truck"></i><span>Supplier</span></button><button type="button" onclick="openTool('exp')" class="tk-tile"><i class="fa-solid fa-hourglass-half"></i><span>Expiry</span></button></div>
+<!-- Summary Alerts Row (Patta Total & Low Stock) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div onclick="switchTab('patta')" class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center justify-between cursor-pointer hover:bg-amber-100 transition">
                         <div class="flex items-center gap-3">
@@ -1098,79 +1106,7 @@ button.bg-emerald-600:has(.fa-whatsapp),a.bg-emerald-600:has(.fa-whatsapp){backg
     </div>
 
     <!-- MODAL: More Options Menu -->
-    <div id="modal-more-menu" class="hidden fixed inset-0 z-[75] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white w-full sm:max-w-md max-h-[88vh] rounded-t-3xl sm:rounded-2xl overflow-hidden shadow-2xl fade-in flex flex-col">
-            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-emerald-50 shrink-0">
-                <div>
-                    <h3 class="font-bold text-base text-emerald-900" data-i18n="moreTitle">എന്റെ കട — More Options</h3>
-                    <p class="text-[11px] text-emerald-700" data-i18n="moreSubtitle">എല്ലാ പ്രധാന സെറ്റിംഗ്സും ഫീച്ചറുകളും</p>
-                </div>
-                <button type="button" onclick="closeModal('modal-more-menu')" class="w-8 h-8 rounded-full bg-white text-gray-500 flex items-center justify-center shadow-sm">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <div class="p-4 overflow-y-auto space-y-3 flex-1">
-                <button type="button" onclick="closeModal('modal-more-menu'); openAiDrawer();" class="w-full p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-100 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-robot"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-emerald-900" data-i18n="moreAiTitle">ലിയോ AI &amp; വോയിസ് സെറ്റിംഗ്സ്</p>
-                        <p class="text-[11px] text-emerald-700" data-i18n="moreAiSub">Voice &amp; Custom Q&amp;A</p>
-                    </div>
-                </button>
-                <button type="button" onclick="closeModal('modal-more-menu'); openChittiModal();" class="w-full p-3.5 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-100 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-piggy-bank"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-indigo-900" data-i18n="moreChittiTitle">ചിട്ടി / കുറി സ്കീം</p>
-                        <p class="text-[11px] text-indigo-700" data-i18n="moreChittiSub">മെമ്പേഴ്‌സ് &amp; അടവ് വിവരങ്ങൾ</p>
-                    </div>
-                </button>
-                <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('opening-cash');" class="w-full p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-slate-700 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-stopwatch"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-slate-900" data-i18n="moreOpeningTitle">ഷിഫ്റ്റ് ക്ലോസിംഗ് &amp; സ്റ്റേറ്റ്മെന്റ്</p>
-                        <p class="text-[11px] text-slate-600" data-i18n="moreOpeningSub">Shift Closing &amp; PDF Statement</p>
-                    </div>
-                </button>
-                <button type="button" onclick="closeModal('modal-more-menu'); openReportModal();" class="w-full p-3.5 rounded-2xl bg-teal-50 hover:bg-teal-100 border border-teal-100 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-teal-900" data-i18n="reportLabel">റിപ്പോർട്ട്</p>
-                        <p class="text-[11px] text-teal-700">Daily / Weekly / Monthly Bar Chart</p>
-                    </div>
-                </button>
-                <button type="button" onclick="closeModal('modal-more-menu'); openSubscriptionModal();" class="w-full p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-crown"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-amber-900" data-i18n="moreSubTitle">പ്ലാനുകൾ &amp; സബ്സ്ക്രിപ്ഷൻ</p>
-                        <p class="text-[11px] text-amber-700" data-i18n="moreSubSub">Free, Pro Monthly, Pro Yearly</p>
-                    </div>
-                </button>
-                <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('settings');" class="w-full p-3.5 rounded-2xl bg-gray-50 hover:bg-gray-100 border border-gray-200 flex items-center gap-3 text-left transition">
-                    <div class="w-10 h-10 rounded-xl bg-gray-700 text-white flex items-center justify-center shrink-0"><i class="fa-solid fa-gear"></i></div>
-                    <div>
-                        <p class="text-sm font-bold text-gray-800" data-i18n="moreSettingsTitle">സെറ്റിംഗ്സ് (Shop &amp; Backup)</p>
-                        <p class="text-[11px] text-gray-500" data-i18n="moreSettingsSub">ഷോപ്പ് നെയിം, JSON ബാക്കപ്പ് &amp; റീസ്റ്റോർ</p>
-                    </div>
-                </button>
-                <div class="grid grid-cols-3 gap-2 pt-1">
-                    <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('help');" class="py-2.5 px-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700">സഹായം</button>
-                    <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('contact');" class="py-2.5 px-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700">ബന്ധപ്പെടുക</button>
-                    <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('about');" class="py-2.5 px-2 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs font-bold text-gray-700">About</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('policy');" class="py-2.5 px-2 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-slate-500"></i> Privacy Policy
-                    </button>
-                    <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('rate');" class="py-2.5 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-bold text-amber-800 flex items-center justify-center gap-1.5">
-                        <i class="fa-solid fa-star text-amber-500"></i> Rate Us
-                    </button>
-                </div>
-                <button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('reset-confirm');" class="w-full py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-xs font-bold text-rose-700 flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-rotate-right"></i> Reset All Data (എല്ലാം മായ്ക്കുക)
-                </button>
-            </div>
-        </div>
-    </div>
+    <div id="modal-more-menu" class="hidden fixed inset-0 z-[75] bg-black/60 flex items-center justify-center p-4"><div id="mm-card"><button type="button" onclick="closeModal('modal-more-menu')" aria-label="Close" style="display:block;margin-left:auto;font-size:22px;padding:0 8px">✕</button><div class="mm-box mm-head"><img id="mm-logo" alt=""><div><b id="mm-name"></b><br><button type="button" id="mm-plan" onclick="closeModal('modal-more-menu'); openSubscriptionModal()"></button></div></div><div class="mm-box"><button type="button" onclick="closeModal('modal-more-menu'); openAiDrawer(); openAiSettings()" class="mm-row "><i class="fa-solid fa-microphone"></i><span>Leo AI &amp; Voice Settings</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('opening-cash')" class="mm-row "><i class="fa-solid fa-file-pdf"></i><span>Shift Closing &amp; PDF Statement</span></button></div><div class="mm-box"><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('settings')" class="mm-row "><i class="fa-solid fa-gear"></i><span>Settings</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('settings')" class="mm-row "><i class="fa-solid fa-cloud-arrow-up"></i><span>Backup &amp; Restore</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('rate')" class="mm-row "><i class="fa-solid fa-star"></i><span>Rate us on Play Store</span></button><button type="button" onclick="closeModal('modal-more-menu'); openTool('upi')" class="mm-row "><i class="fa-solid fa-qrcode"></i><span>UPI ID</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('help')" class="mm-row "><i class="fa-solid fa-circle-question"></i><span>Help</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('contact')" class="mm-row"><i class="fa-solid fa-phone"></i><span>Contact</span></button><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('about')" class="mm-row"><i class="fa-solid fa-circle-info"></i><span>About</span></button></div><div class="mm-box"><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('reset-confirm')" class="mm-row mm-danger"><i class="fa-solid fa-trash"></i><span>Reset All Data</span></button></div><p style="text-align:center;font-size:12px;opacity:.7;padding:6px 0"><button type="button" onclick="closeModal('modal-more-menu'); openMoreInfoModal('policy')">Privacy Policy</button><span style="padding:0 10px">•</span><button type="button" onclick="closeModal('modal-more-menu'); openTerms()">Terms of Service</button></p></div></div>
 
     <!-- MODAL: Add Stock Item -->
     <div id="modal-add-stock" class="hidden fixed inset-0 z-[80] bg-black/50 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -5365,6 +5301,14 @@ window.addEventListener('load', setupPos);
     const m = method();
     row('അടച്ചത്' + (m === 'upi' ? ' (GPay / UPI)' : m === 'cash' ? ' (Cash)' : ''), formatCurrency(paidNow()));
     row('ബാക്കി (Due)', formatCurrency(due), due > 0 ? '#b42318' : '#17231f', due > 0 ? 18 : 14);
+    const amt = due > 0 ? due : (m === 'upi' ? sum() : 0), upi = state.tools?.upi;
+    if (upi && amt > 0 && window.qrcode) {
+      const q = qrcode(0, 'M'); q.addData(`upi://pay?pa=${encodeURIComponent(upi).replace('%40', '@')}&pn=${encodeURIComponent(shop())}&am=${amt.toFixed(2)}&cu=INR`); q.make();
+      const n = q.getModuleCount(), k = Math.floor(160 / n), left = (W - n * k) / 2;
+      y += 20; x.fillStyle = '#000';
+      for (let r = 0; r < n; r++) for (let c2 = 0; c2 < n; c2++) if (q.isDark(r, c2)) x.fillRect(left + c2 * k, y + r * k, k, k);
+      y += n * k + 20; font(12); text(`Scan & Pay ${formatCurrency(amt)}`, W / 2, y, '#17231f', 'center');
+    }
     y += 40; font(13); text('നന്ദി! വീണ്ടും വരൂ.', W / 2, y, '#655f7a', 'center'); y += 24;
     canvas = document.createElement('canvas'); canvas.width = W * 3; canvas.height = y * 3;
     canvas.getContext('2d').drawImage(c, 0, 0);
@@ -5429,6 +5373,144 @@ window.addEventListener('load', setupPos);
     }
   });
 })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+#tk-btn{position:fixed;right:14px;bottom:6rem;z-index:40;width:52px;height:52px;border-radius:50%;background:#6d4aee;color:#fff;font-size:20px}
+#tk-btn b{position:absolute;top:-4px;right:-4px;background:#dc2626;border-radius:9px;font-size:11px;padding:0 6px}
+#tk{width:min(94vw,420px);max-height:85vh;border:0;border-radius:18px;padding:14px;background:#151a2c;color:#eef}
+#tk input,#tk textarea{width:100%;padding:9px;border-radius:9px;border:1px solid #3a4268;background:#0b0e1a;color:#fff;margin:3px 0}
+#tk button,#tk a{background:#2a3150;border-radius:9px;padding:9px 11px;margin:2px;font-size:13px;display:inline-block}
+#tk button.on{background:#6d4aee}
+#tk .r{display:flex;gap:6px;align-items:center;border-bottom:1px solid #2a3150;padding:6px 0}
+#tk .r>span{flex:1;overflow-wrap:anywhere}
+#tk .k{display:grid;grid-template-columns:repeat(4,1fr)}#tk .k button{font-size:20px;padding:12px}
+</style>
+<button id="tk-btn" aria-label="Tools"><i class="fa-solid fa-calculator"></i><b hidden></b></button>
+<dialog id="tk"></dialog>
+<script>
+(() => {
+  const d = document.getElementById('tk'), btn = document.getElementById('tk-btn');
+  const T = () => state.tools || (state.tools = { notes: [], rem: [], sup: [], exp: [], upi: '' });
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const today = (add = 0) => new Date(Date.now() + add * 864e5).toLocaleDateString('en-CA');
+  const due = () => T().rem.filter(r => r.date <= today()).length + T().exp.filter(e => e.date <= today(7)).length;
+  let tab = 'calc', sum = '';
+  const tabs = { calc: 'Calculator', notes: 'Notepad', rem: 'Reminder', patta: 'പറ്റ്', sup: 'Supplier', exp: 'Expiry', upi: 'UPI QR' };
+  const del = (k, id) => `<button data-a="del" data-k="${k}" data-id="${id}">✕</button>`;
+  const inp = (id, ph, type = 'text') => `<input id="tk-${id}" type="${type}" placeholder="${ph}">`;
+  const add = '<button data-a="add" class="on">ചേർക്കുക</button>';
+  const views = {
+    calc: () => `<input id="tk-sum" readonly value="${h(sum)}" style="font-size:26px;text-align:right"><div class="k">${['C','⌫','%','/','7','8','9','*','4','5','6','-','1','2','3','+','00','0','.','='].map(k => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div>`,
+    notes: () => `<textarea id="tk-a" rows="3" placeholder="പുതിയ note"></textarea>${add}` + T().notes.map(n => `<div class="r"><span style="white-space:pre-wrap">${h(n.a)}</span><a target="_blank" href="https://wa.me/?text=${encodeURIComponent(n.a)}"><i class="fa-brands fa-whatsapp"></i></a>${del('notes', n.id)}</div>`).join(''),
+    rem: () => inp('a', 'എന്ത് ഓർമ്മിപ്പിക്കണം?') + inp('date', '', 'date') + add + [...T().rem].sort((a, b) => a.date.localeCompare(b.date)).map(r => `<div class="r"><span style="${r.date <= today() ? 'color:#fca5a5' : ''}">${h(r.a)}<br><small>${h(r.date)}</small></span>${del('rem', r.id)}</div>`).join(''),
+    patta: () => (state.customers || []).filter(c => c.balance > 0).map(c => {
+      const p = String(c.phone || '').replace(/\D/g, '');
+      const msg = `${c.name}, ${localStorage.getItem('enteKadaShopName') || t('appName')}-ൽ ${formatCurrency(c.balance)} ബാക്കി ഉണ്ട്. സൗകര്യം പോലെ അടയ്ക്കുമല്ലോ.`;
+      return `<div class="r"><span>${h(c.name)}<br><small>${formatCurrency(c.balance)}</small></span><a target="_blank" href="https://wa.me/${/[1-9]/.test(p) ? waNumber(p) : ''}?text=${encodeURIComponent(msg)}"><i class="fa-brands fa-whatsapp"></i> Remind</a></div>`;
+    }).join('') || '<p>ബാക്കി ആർക്കും ഇല്ല.</p>',
+    sup: () => inp('a', 'Supplier പേര്') + inp('n', 'തുക ₹', 'number') + '<button data-a="add" class="on">+ വാങ്ങി (കടം)</button><button data-a="pay">− കൊടുത്തു</button>' + T().sup.map(s => `<div class="r"><span>${h(s.a)}</span><b>${formatCurrency(s.n)}</b>${del('sup', s.id)}</div>`).join(''),
+    exp: () => inp('a', 'സാധനം') + inp('date', '', 'date') + add + [...T().exp].sort((a, b) => a.date.localeCompare(b.date)).map(e => `<div class="r"><span style="color:${e.date <= today() ? '#fca5a5' : e.date <= today(7) ? '#fcd34d' : '#86efac'}">${h(e.a)}<br><small>Expiry: ${h(e.date)}</small></span>${del('exp', e.id)}</div>`).join(''),
+    upi: () => `<p>Bill-ൽ QR വരാൻ നിങ്ങളുടെ UPI ID:</p><input id="tk-a" placeholder="name@bank" value="${h(T().upi)}"><button data-a="upi" class="on">Save</button>`
+  };
+  const render = () => {
+    d.innerHTML = `<button data-a="close" style="float:right">✕</button><div style="clear:both">${Object.entries(tabs).filter(([k]) => tab !== 'upi' && k !== 'upi').map(([k, v]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>${views[tab]()}`;
+    const b = btn.querySelector('b'); b.textContent = due(); b.hidden = !due();
+  };
+  btn.onclick = () => { if (tab === 'upi') tab = 'calc'; render(); d.showModal(); };
+  window.openTool = k => { tab = k; render(); d.showModal(); };
+  d.onclick = e => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const { a, v, k, id } = el.dataset, val = x => (d.querySelector('#tk-' + x)?.value || '').trim();
+    if (a === 'close') return d.close();
+    if (a === 'tab') tab = v;
+    if (a === 'key') {
+      if (v === 'C') sum = '';
+      else if (v === '⌫') sum = sum.slice(0, -1);
+      else if (v === '=') {
+        try { const r = Function('return ' + sum.replace(/%/g, '/100').replace(/\b0+(?=\d)/g, ''))(); sum = Number.isFinite(r) ? String(+r.toFixed(2)) : ''; }
+        catch { showToast('കണക്ക് ശരിയല്ല'); }
+      } else sum += v;
+    }
+    if (a === 'add' || a === 'pay') {
+      const name = val('a'), n = Number(val('n'));
+      if (!name) return showToast('പേര് / വിവരം വേണം');
+      if (tab === 'sup') {
+        if (!(n > 0)) return showToast('തുക വേണം');
+        let s = T().sup.find(x => x.a.toLowerCase() === name.toLowerCase());
+        if (!s) T().sup.push(s = { id: Date.now(), a: name, n: 0 });
+        s.n += a === 'pay' ? -n : n;
+      } else {
+        if ((tab === 'rem' || tab === 'exp') && !val('date')) return showToast('Date വേണം');
+        T()[tab].unshift({ id: Date.now(), a: name, date: val('date') });
+      }
+      saveState();
+    }
+    if (a === 'del' && d.dataset.del !== k + id) { d.dataset.del = k + id; el.textContent = 'Delete?'; return; }
+    if (a === 'del') { T()[k] = T()[k].filter(x => String(x.id) !== id); saveState(); }
+    if (a === 'upi') { T().upi = val('a'); saveState(); showToast('Save ചെയ്തു'); }
+    render();
+  };
+  render();
+  if (due()) setTimeout(() => showToast(`${due()} reminder / expiry alert ഉണ്ട്`), 1500);
+})();
+</script>
+<style>
+#mm-card{width:min(100%,400px);max-height:88vh;overflow-y:auto;background:#151a2c;color:#eef;border-radius:28px;padding:14px}
+.mm-box{background:#1d2338;border-radius:22px;margin:10px 0;overflow:hidden}
+.mm-head{display:flex;gap:14px;align-items:center;padding:16px}
+#mm-logo{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #6d4aee}
+#mm-name{font-size:18px}
+#mm-plan{border:1px solid #8b5cf6;border-radius:99px;padding:2px 14px;font-size:12px;margin-top:6px}
+.mm-row{display:flex;gap:14px;align-items:center;width:100%;padding:14px 18px;text-align:left;font-size:14px;border-bottom:1px solid #2a3150}
+.mm-row:last-child{border:0}.mm-row i{width:20px;text-align:center}.mm-danger{color:#fca5a5}
+</style>
+<script>
+(() => {
+  const open = openMoreMenu;
+  openMoreMenu = () => {
+    document.getElementById('mm-name').textContent = localStorage.getItem('enteKadaShopName') || t('appName');
+    const fallback = document.querySelector('button[onclick="openMoreMenu()"] img')?.src || '';
+    document.getElementById('mm-logo').src = localStorage.getItem('enteKadaShopLogo') || fallback;
+    document.getElementById('mm-plan').textContent = state.plan === 'pro' ? 'Pro 👑' : state.plan === 'trial' ? 'Trial' : 'Free';
+    open();
+  };
+})();
+</script>
+<script>
+/* Full backup: state + chitti, shop name, logo etc. */
+function exportJsonBackup() {
+  const extra = {};
+  ['enteKadaChitti', 'enteKadaShopName', 'enteKadaShopLogo', 'enteKadaOpeningCash', 'enteKadaFaqs'].forEach(k => {
+    const v = localStorage.getItem(k); if (v !== null) extra[k] = v;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ ...state, _extra: extra })], { type: 'application/json' }));
+  a.download = `ente-kada-backup-${new Date().toLocaleDateString('en-CA')}.json`;
+  a.click();
+}
+(() => {
+  importJsonBackup = event => {
+    const file = event.target.files?.[0]; if (!file) return;
+    file.text().then(txt => {
+      const { _extra = {}, ...data } = JSON.parse(txt);
+      if (!Array.isArray(data.customers) || !Array.isArray(data.stock)) throw 0;
+      if (!confirm('ഇപ്പോഴുള്ള data-ക്ക് പകരം ഈ backup വരും. തുടരട്ടെ?')) return;
+      Object.entries(_extra).forEach(([k, v]) => localStorage.setItem(k, v));
+      state = data; saveState(); location.reload();
+    }).catch(() => showToast('തെറ്റായ backup ഫയൽ ആണ്.'));
+  };
+})();
+</script>
+<script>
+function openTerms() {
+  openMoreInfoModal('policy');
+  document.getElementById('more-info-title').textContent = 'Terms of Service';
+  document.getElementById('more-info-body').innerHTML = ['ഈ app കടയുടെ കണക്ക് സൂക്ഷിക്കാനുള്ള സഹായി മാത്രമാണ്.',
+    'Data നിങ്ങളുടെ phone/browser-ൽ ആണ്. Backup എടുക്കേണ്ടത് നിങ്ങളുടെ ഉത്തരവാദിത്തമാണ്.',
+    'Bill, തുക, UPI ID എന്നിവ ശരിയാണോ എന്ന് ഉപയോഗിക്കുന്നവർ പരിശോധിക്കണം.',
+    'App-ൽ മാറ്റങ്ങൾ വരുമ്പോൾ ഈ terms പുതുക്കിയേക്കാം.'].map(x => `<p>• ${x}</p>`).join('');
+}
 </script>
 </body>
 </html>
