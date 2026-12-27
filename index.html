@@ -23,15 +23,8 @@
                         sans: ['"Noto Sans Malayalam"', '"Inter"', 'sans-serif'],
                     },
                     colors: {
-                        emerald: {
-                            50: '#ecfdf5',
-                            100: '#d1fae5',
-                            500: '#10b981',
-                            600: '#059669',
-                            700: '#047857',
-                            800: '#065f46',
-                            900: '#064e3b',
-                        },
+                        emerald: {50:'#f5f3ff',100:'#ede9fe',200:'#ddd6fe',300:'#c4b5fd',400:'#a78bfa',500:'#8b5cf6',600:'#6d4aee',700:'#4f35c4',800:'#3b2794',900:'#2a1c6b',950:'#1a1145'},
+                        teal: {50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81'},
                         amber: {
                             50: '#fffbeb',
                             100: '#fef3c7',
@@ -63,9 +56,9 @@
             border-color: #334155 !important;
         }
         body.dark-mode header {
-            background-color: #064e3b !important;
+            background-color: #2a1c6b !important;
             color: #ffffff !important;
-            border-color: #065f46 !important;
+            border-color: #3b2794 !important;
         }
         body.dark-mode .bg-gray-50,
         body.dark-mode .bg-gray-100 {
@@ -182,6 +175,32 @@
             }
         }
     </style>
+<style>
+/* Purple dark theme */
+body.dark-mode{background:#0b0e1a!important}
+body.dark-mode aside,body.dark-mode nav,body.dark-mode .bg-white{background-color:#151a2c!important;border-color:#2a3150!important}
+body.dark-mode header{background:#151a2c!important;border-color:#2a3150!important}
+#view-home>.grid:first-child>div:last-child{grid-column:1/-1;order:-1;background:linear-gradient(135deg,#2e1065,#4f46e5 60%,#7c3aed)!important}
+#dash-net{font-size:2.6rem;line-height:1.2}
+#dash-cash,#dash-upi,#dash-expense{font-size:1.75rem}
+/* varavu eppozhum pacha */
+#dash-cash-bar{background:#10b981!important}
+.text-emerald-600{color:#10b981!important}
+#view-home button[onclick]{min-height:7rem}
+#view-home button[onclick] span{font-size:.95rem}
+#view-home button[onclick]>div{width:3.25rem;height:3.25rem;font-size:1.25rem}
+body.dark-mode #view-home button[onclick]{background:#1d2338!important;color:#e8eafc!important;border:1px solid #2a3150}
+/* sales, stock, whatsapp */
+#btn-type-income.border-emerald-600{border-color:#16a34a!important;background:#dcfce7!important;color:#15803d!important}
+#btn-type-expense[class*="border-rose"]{background:#fee2e2!important;color:#b91c1c!important}
+#tx-form:has(#btn-type-income.border-emerald-600) button[type=submit]{background:#16a34a!important}
+#tx-form:has(#btn-type-expense[class*="border-rose"]) button[type=submit]{background:#dc2626!important}
+#filter-income{color:#16a34a!important}
+#filter-expense{color:#dc2626!important}
+.fa-whatsapp{color:#25D366}
+button.bg-emerald-600:has(.fa-whatsapp),a.bg-emerald-600:has(.fa-whatsapp){background:#25D366!important}
+[class*="bg-[#25D366]"] .fa-whatsapp,[class*="bg-green-"] .fa-whatsapp,button.bg-emerald-600 .fa-whatsapp,a.bg-emerald-600 .fa-whatsapp,#bill-wa-direct-link .fa-whatsapp{color:#fff}
+</style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
 
@@ -322,25 +341,25 @@
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                         <button onclick="openQuickAddModal('income')" class="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-100 transition active:scale-95">
                             <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shadow-sm text-sm font-bold">
-                                <i class="fa-solid fa-plus-minus"></i>
+                                <i class="fa-solid fa-money-bill-transfer"></i>
                             </div>
                             <span class="text-xs font-semibold text-center leading-tight" data-i18n="addSaleExp">വരവ് / ചെലവ്</span>
                         </button>
                         <button onclick="switchTab('patta'); openAddCustomerModal();" class="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-100 transition active:scale-95">
                             <div class="w-10 h-10 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-sm">
-                                <i class="fa-solid fa-book-open"></i>
+                                <i class="fa-solid fa-address-book"></i>
                             </div>
                             <span class="text-xs font-semibold text-center leading-tight" data-i18n="addPatta">പറ്റ്</span>
                         </button>
                         <button onclick="openChittiModal()" class="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-100 transition active:scale-95">
                             <div class="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center shadow-sm">
-                                <i class="fa-solid fa-piggy-bank"></i>
+                                <i class="fa-solid fa-coins"></i>
                             </div>
                             <span class="text-xs font-semibold text-center leading-tight" data-i18n="chittiLabel">ചിട്ടി / കുറി</span>
                         </button>
                         <button onclick="openReportModal()" class="flex flex-col items-center justify-center gap-2 p-3 sm:p-4 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-100 transition active:scale-95">
                             <div class="w-10 h-10 rounded-full bg-teal-600 text-white flex items-center justify-center shadow-sm">
-                                <i class="fa-solid fa-chart-pie"></i>
+                                <i class="fa-solid fa-chart-column"></i>
                             </div>
                             <span class="text-xs font-semibold text-center leading-tight" data-i18n="reportLabel">റിപ്പോർട്ട്</span>
                         </button>
@@ -2107,7 +2126,7 @@
 
             const historyRows = payments.length === 0
                 ? '<tr><td colspan="2" style="text-align:center;color:#9ca3af;padding:12px;">ഇതുവരെ അടവുകൾ ഒന്നുമില്ല.</td></tr>'
-                : payments.map((p, i) => `<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb;">#${payments.length - i} — ${formatDDMMYY(p.date)}</td><td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:bold;color:#047857;">${formatCurrency(p.amount)}</td></tr>`).join('');
+                : payments.map((p, i) => `<tr><td style="padding:8px;border-bottom:1px solid #e5e7eb;">#${payments.length - i} — ${formatDDMMYY(p.date)}</td><td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:bold;color:#4f35c4;">${formatCurrency(p.amount)}</td></tr>`).join('');
 
             const htmlDoc = '<!DOCTYPE html><html><head><title>' + g.groupName + ' - ' + m.name + '</title><meta charset="UTF-8"><style>' +
                 'body{font-family:sans-serif;padding:24px;max-width:560px;margin:0 auto;color:#1f2937;}' +
@@ -2124,7 +2143,7 @@
                 '<div class="row"><span>മൊത്തം കുറി തുക:</span><strong>' + formatCurrency(g.totalAmount) + '</strong></div>' +
                 '<div class="row"><span>മാസ അടവ്:</span><strong>' + formatCurrency(g.monthlyPay) + '</strong></div>' +
                 '<div class="row"><span>കാലാവധി:</span><strong>' + g.months + ' മാസം</strong></div>' +
-                '<div class="row" style="color:#047857;"><span>ആകെ അടച്ചത്:</span><strong>' + formatCurrency(totalPaid) + '</strong></div>' +
+                '<div class="row" style="color:#4f35c4;"><span>ആകെ അടച്ചത്:</span><strong>' + formatCurrency(totalPaid) + '</strong></div>' +
                 '<div class="row" style="color:#be123c;"><span>ബാക്കി തുക:</span><strong>' + formatCurrency(balance) + '</strong></div>' +
                 '<div class="row"><span>ബാക്കി മാസത്തവണകൾ:</span><strong>' + remainingMonths + ' മാസം</strong></div>' +
                 '</div>' +
@@ -2304,11 +2323,11 @@
             }))
         );
         const NAV_ITEMS = [
-            { id: 'home', icon: 'fa-house', labelKey: 'navHome', titleKey: 'titleHome' },
-            { id: 'patta', icon: 'fa-book-open', labelKey: 'navPatta', titleKey: 'titlePatta' },
-            { id: 'transactions', icon: 'fa-wallet', labelKey: 'navTx', titleKey: 'titleTx' },
+            { id: 'home', icon: 'fa-store', labelKey: 'navHome', titleKey: 'titleHome' },
+            { id: 'patta', icon: 'fa-address-book', labelKey: 'navPatta', titleKey: 'titlePatta' },
+            { id: 'transactions', icon: 'fa-cash-register', labelKey: 'navTx', titleKey: 'titleTx' },
             { id: 'billing', icon: 'fa-file-invoice', labelKey: 'navBill', titleKey: 'titleBill' },
-            { id: 'stock', icon: 'fa-boxes-stacked', labelKey: 'navStock', titleKey: 'titleStock' }
+            { id: 'stock', icon: 'fa-box-open', labelKey: 'navStock', titleKey: 'titleStock' }
         ];
 
         function saveState() {
@@ -2457,7 +2476,7 @@
             recentList.innerHTML = recent.map(tx => `
                 <div class="px-4 py-3 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm ${tx.type === 'income' ? (tx.method === 'upi' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600') : 'bg-rose-50 text-rose-600'}">
+                        <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm ${tx.type === 'income' ? (tx.method === 'upi' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600') : 'bg-rose-50 text-rose-600'}">
                             <i class="fa-solid ${tx.type === 'income' ? (tx.method === 'upi' ? 'fa-mobile-screen-button' : 'fa-money-bill-wave') : 'fa-arrow-trend-down'}"></i>
                         </div>
                         <div class="truncate">
@@ -2632,7 +2651,7 @@
             list.innerHTML = filtered.map(tx => `
                 <div class="px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition">
                     <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm ${tx.type === 'income' ? (tx.method === 'upi' ? 'bg-blue-50 text-blue-600' : 'bg-emerald-50 text-emerald-600') : 'bg-rose-50 text-rose-600'}">
+                        <div class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-sm ${tx.type === 'income' ? (tx.method === 'upi' ? 'bg-blue-50 text-blue-600' : 'bg-green-50 text-green-600') : 'bg-rose-50 text-rose-600'}">
                             <i class="fa-solid ${tx.type === 'income' ? (tx.method === 'upi' ? 'fa-mobile-screen-button' : 'fa-money-bill-wave') : 'fa-arrow-trend-down'}"></i>
                         </div>
                         <div class="truncate">
@@ -2710,9 +2729,9 @@
 
             const list = document.getElementById('stock-list');
             const statusConfig = {
-                in: { label: t('inStock'), cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', icon: 'fa-check-circle' },
-                low: { label: t('lowStock'), cls: 'bg-amber-100 text-amber-800 border-amber-200', icon: 'fa-triangle-exclamation' },
-                out: { label: t('outOfStock'), cls: 'bg-rose-100 text-rose-800 border-rose-200', icon: 'fa-circle-xmark' }
+                in: { label: t('inStock'), bar: '#16a34a', cls: 'bg-green-100 text-green-800 border-green-200', icon: 'fa-check-circle' },
+                low: { label: t('lowStock'), bar: '#f59e0b', cls: 'bg-amber-100 text-amber-800 border-amber-200', icon: 'fa-triangle-exclamation' },
+                out: { label: t('outOfStock'), bar: '#dc2626', cls: 'bg-rose-100 text-rose-800 border-rose-200', icon: 'fa-circle-xmark' }
             };
 
             if (filtered.length === 0) {
@@ -2725,7 +2744,7 @@
                 const priceInfo = item.sellingPrice ? `₹${item.sellingPrice}` : '';
                 const qtyInfo = `${item.qty ?? 0} ${item.unit || 'pcs'}`;
                 return `
-                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-2.5" style="border-left:6px solid ${st.bar}">
                     <!-- Row 1: Full Product Name, Details & Status / Delete -->
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
@@ -3606,7 +3625,7 @@
 
         function downloadReportFile() {
             const content = document.getElementById('report-content')?.innerHTML || '';
-            const htmlDoc = '<!DOCTYPE html><html><head><title>Report - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><style>body{font-family:sans-serif;padding:20px;max-width:520px;margin:0 auto;}</style></head><body><h2 class="text-lg font-bold mb-3">' + t('appName') + ' - Report (' + reportDateStr + ')</h2>' + content + '</body></html>';
+            const htmlDoc = '<!DOCTYPE html><html><head><title>Report - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><script>tailwind.config={theme:{extend:{colors:{emerald:{50:"#f5f3ff",100:"#ede9fe",600:"#6d4aee",700:"#4f35c4",800:"#3b2794",900:"#2a1c6b"}}}}}<' + '/script><style>body{font-family:sans-serif;padding:20px;max-width:520px;margin:0 auto;}</style></head><body><h2 class="text-lg font-bold mb-3">' + t('appName') + ' - Report (' + reportDateStr + ')</h2>' + content + '</body></html>';
             const blob = new Blob([htmlDoc], { type: 'text/html' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
@@ -3622,7 +3641,7 @@
             try {
                 const win = window.open('', '_blank', 'width=480,height=680');
                 if (win) {
-                    win.document.write('<!DOCTYPE html><html><head><title>Report - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><style>body{font-family:sans-serif;padding:20px;}</style></head><body><h2 class="text-lg font-bold mb-2">' + t('appName') + ' - Report</h2>' + content + '</body></html>');
+                    win.document.write('<!DOCTYPE html><html><head><title>Report - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><script>tailwind.config={theme:{extend:{colors:{emerald:{50:"#f5f3ff",100:"#ede9fe",600:"#6d4aee",700:"#4f35c4",800:"#3b2794",900:"#2a1c6b"}}}}}<' + '/script><style>body{font-family:sans-serif;padding:20px;}</style></head><body><h2 class="text-lg font-bold mb-2">' + t('appName') + ' - Report</h2>' + content + '</body></html>');
                     win.document.close();
                     setTimeout(() => { win.print(); }, 400);
                     return;
@@ -4071,7 +4090,7 @@
         function printShiftClosingStatement() {
             const totals = getShiftClosingTotals();
             localStorage.setItem('enteKadaOpeningCash', String(totals.opening));
-            const htmlDoc = '<!DOCTYPE html><html><head><title>Shift Closing Statement - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><style>body{font-family:sans-serif;padding:24px;max-width:560px;margin:0 auto;}</style></head><body class="bg-white text-gray-800">' +
+            const htmlDoc = '<!DOCTYPE html><html><head><title>Shift Closing Statement - ' + t('appName') + '</title><meta charset="UTF-8"><script src="https://cdn.tailwindcss.com"><' + '/script><script>tailwind.config={theme:{extend:{colors:{emerald:{50:"#f5f3ff",100:"#ede9fe",600:"#6d4aee",700:"#4f35c4",800:"#3b2794",900:"#2a1c6b"}}}}}<' + '/script><style>body{font-family:sans-serif;padding:24px;max-width:560px;margin:0 auto;}</style></head><body class="bg-white text-gray-800">' +
                 '<div class="border-b-2 border-gray-800 pb-3 mb-4 flex justify-between items-center"><div><h1 class="text-xl font-bold">' + t('appName') + '</h1><p class="text-xs text-gray-500">Shift Closing &amp; Cash Statement</p></div><div class="text-right text-xs text-gray-600"><p>തീയതി: ' + formatDDMMYY(totals.today) + '</p></div></div>' +
                 '<div class="space-y-2.5 text-sm border border-gray-200 rounded-xl p-4">' +
                 '<div class="flex justify-between"><span>Opening Cash:</span><span class="font-bold">' + formatCurrency(totals.opening) + '</span></div>' +
@@ -5289,6 +5308,127 @@ function suggestCustomer() {
     onclick: () => { $p('pos-name').value = c.name; $p('pos-phone').value = ''; fillCustomer(); $p('pos-namelist').replaceChildren(); } })));
 }
 window.addEventListener('load', setupPos);
+</script>
+<script>
+/* Modern bill: oru canvas image thanne preview, print, save, WhatsApp */
+(() => {
+  let canvas, blob, paid = null, key = '';
+  const $ = id => document.getElementById(id);
+  const sum = () => state.currentBill.reduce((s, i) => s + i.qty * i.price, 0);
+  const method = () => document.querySelector('input[name="billPayMethod"]:checked')?.value || 'cash';
+  const shop = () => localStorage.getItem('enteKadaShopName') || t('appName');
+  const cust = () => ($('bill-cust-name')?.value || '').trim();
+  const paidNow = () => Math.min(paid ?? (method() === 'credit' ? 0 : sum()), sum());
+
+  function draw() {
+    const W = 420, c = document.createElement('canvas'), x = c.getContext('2d');
+    c.width = W * 3; c.height = 3000 * 3; x.scale(3, 3);
+    const font = (s, w = 400) => x.font = `${w} ${s}px "Noto Sans Malayalam", system-ui, sans-serif`;
+    const text = (v, px, y, col = '#17231f', al = 'left') => { x.fillStyle = col; x.textAlign = al; x.fillText(v, px, y); };
+    const wrap = (v, max) => {
+      const out = ['']; 
+      for (const ch of new Intl.Segmenter().segment(String(v))) {
+        const i = out.length - 1;
+        if (out[i] && x.measureText(out[i] + ch.segment).width > max) out.push(ch.segment); else out[i] += ch.segment;
+      }
+      return out;
+    };
+    const line = y => { x.fillStyle = '#ddd9ee'; x.fillRect(24, y, W - 48, 1); };
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, 3000);
+    x.fillStyle = '#2a1c6b'; x.fillRect(0, 0, W, 8);
+    let y = 30;
+    const logo = $('bill-logo-img');
+    if (logo?.complete && logo.naturalWidth) {
+      const k = Math.min(120 / logo.naturalWidth, 72 / logo.naturalHeight);
+      const w = logo.naturalWidth * k, h = logo.naturalHeight * k;
+      x.drawImage(logo, (W - w) / 2, y, w, h); y += h + 10;
+    }
+    font(22, 700); wrap(shop(), W - 48).forEach(l => { y += 26; text(l, W / 2, y, '#2a1c6b', 'center'); });
+    y += 18; line(y); y += 24;
+    const now = new Date();
+    font(13);
+    text(now.toLocaleDateString('en-IN'), 24, y, '#655f7a');
+    text(now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), W - 24, y, '#655f7a', 'right');
+    if (cust()) { font(15, 600); wrap(cust(), W - 48).forEach(l => { y += 24; text(l, 24, y); }); }
+    y += 16; x.fillStyle = '#f1eefe'; x.fillRect(24, y, W - 48, 30);
+    font(12, 600); text('സാധനം', 34, y + 20); text('തുക', W - 34, y + 20, '#17231f', 'right');
+    y += 36;
+    state.currentBill.forEach(i => {
+      font(14, 600); const names = wrap(i.name, 250);
+      names.forEach((l, n) => { y += 20; text(l, 34, y); if (!n) text(formatCurrency(i.qty * i.price), W - 34, y, '#17231f', 'right'); });
+      font(12); y += 18; text(`${i.qty} ${i.unit || 'pcs'} × ${formatCurrency(i.price)}`, 34, y, '#655f7a');
+      y += 10; line(y);
+    });
+    const due = sum() - paidNow();
+    const row = (a, b, col, size = 14) => { y += size + 14; font(size, size > 14 ? 700 : 400); text(a, 34, y, col); text(b, W - 34, y, col, 'right'); };
+    row('ആകെ തുക', formatCurrency(sum()), '#2a1c6b', 20);
+    const m = method();
+    row('അടച്ചത്' + (m === 'upi' ? ' (GPay / UPI)' : m === 'cash' ? ' (Cash)' : ''), formatCurrency(paidNow()));
+    row('ബാക്കി (Due)', formatCurrency(due), due > 0 ? '#b42318' : '#17231f', due > 0 ? 18 : 14);
+    y += 40; font(13); text('നന്ദി! വീണ്ടും വരൂ.', W / 2, y, '#655f7a', 'center'); y += 24;
+    canvas = document.createElement('canvas'); canvas.width = W * 3; canvas.height = y * 3;
+    canvas.getContext('2d').drawImage(c, 0, 0);
+    blob = null; canvas.toBlob(b => blob = b);
+    const img = new Image(); img.src = canvas.toDataURL(); img.alt = 'Bill'; img.style.width = '100%';
+    $('bill-preview-content').replaceChildren(img);
+  }
+
+  const box = $('bill-preview-content');
+  box.style.cssText = 'padding:0;overflow:auto;max-height:45vh';
+  box.insertAdjacentHTML('afterend', `<img id="bill-logo-img" hidden>
+    <div class="flex gap-2 my-2 text-xs items-center">
+      <label class="cursor-pointer underline">Logo upload<input id="bill-logo-file" type="file" accept="image/*" hidden></label>
+      <input id="bill-paid" type="number" min="0" inputmode="decimal" placeholder="അടച്ച തുക ₹" class="flex-1 min-w-0 p-2 rounded-lg border border-gray-300 text-gray-900 bg-white">
+    </div>`);
+  const logo = $('bill-logo-img');
+  logo.onload = () => { if (state.currentBill.length) draw(); };
+  logo.src = localStorage.getItem('enteKadaShopLogo') || '';
+  $('bill-logo-file').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 300 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = im.width * k; c.height = im.height * k;
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/png');
+      try { localStorage.setItem('enteKadaShopLogo', data); } catch { showToast('Logo save ആയില്ല'); }
+      logo.src = data; URL.revokeObjectURL(im.src);
+    };
+    im.src = URL.createObjectURL(f);
+  };
+  $('bill-paid').oninput = e => { paid = e.target.value === '' ? null : Math.max(0, Number(e.target.value)); draw(); };
+
+  const open = openBillPreviewModal;
+  openBillPreviewModal = () => {
+    open();
+    if (!state.currentBill?.length) return;
+    const k = JSON.stringify([state.currentBill, cust(), method()]);
+    if (k !== key) { key = k; paid = null; $('bill-paid').value = ''; }
+    draw();
+  };
+  const save = () => { const a = document.createElement('a'); a.href = canvas.toDataURL(); a.download = `bill-${Date.now()}.png`; a.click(); };
+  downloadBillFile = save;
+  triggerNativePrint = () => {
+    const w = window.open('', '_blank', 'width=460,height=700');
+    if (!w) return showToast('Popup allow ചെയ്യൂ');
+    w.document.write(`<title>Bill</title><style>@page{margin:4mm}body{margin:0}img{width:100%;max-width:420px;display:block;margin:auto}</style><img src="${canvas.toDataURL()}" onload="print()">`);
+    w.document.close();
+  };
+  const oldText = buildCurrentBillText;
+  buildCurrentBillText = () => oldText() + `\nഅടച്ചത്: ${formatCurrency(paidNow())}\nബാക്കി: ${formatCurrency(sum() - paidNow())}`;
+
+  $('bill-wa-direct-link').addEventListener('click', e => {
+    e.preventDefault();
+    const file = blob && new File([blob], 'bill.png', { type: 'image/png' });
+    if (file && navigator.canShare?.({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(() => {});
+    } else {
+      save();
+      const p = $('bill-cust-phone')?.value || '';
+      window.open(`https://wa.me/${p.length >= 10 ? waNumber(p) : ''}?text=${encodeURIComponent(buildCurrentBillText())}`, '_blank');
+    }
+  });
+})();
 </script>
 </body>
 </html>
