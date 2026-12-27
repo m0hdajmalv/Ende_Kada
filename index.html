@@ -5103,9 +5103,7 @@ const findStock = name => state.stock.find(s => s.name.trim().toLowerCase() === 
 function suggest() {
   const q = $p('pos-item').value.trim().toLowerCase();
   if (!q) return $p('pos-suggest').replaceChildren();
-  const roman = n => String(transliterateMalayalamToManglish(n.toLowerCase()) || '');
-  const rank = n => { const l = n.toLowerCase(); return l.startsWith(q) || roman(n).startsWith(q) ? 0 : l.split(/\s+|\(/).some(w => w.startsWith(q) || roman(w).startsWith(q)) ? 1 : q.length > 1 && matchesSmartQuery(n, q) ? 2 : 9; };
-  const list = state.stock.filter(s => rank(s.name) < 9).sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name, state.lang === 'ml' ? 'ml' : 'en'));
+  const list = searchNames(state.stock, q);
   $p('pos-suggest').replaceChildren(...list.map(s => mk('button', { type: 'button', className: 'w-full text-left px-3 py-2 border-b border-gray-200 text-sm', textContent: `${s.name} — ₹${s.sellingPrice || 0} (${s.qty || 0} ${s.unit || ''})`,
     onclick: () => { $p('pos-item').value = s.name; $p('pos-price').value = s.sellingPrice || ''; $p('pos-suggest').replaceChildren(); lineTotal(); $p('pos-qty').select(); } })));
   if (!list.length) $p('pos-suggest').replaceChildren(mk('div', { className: 'px-3 py-2 text-xs', textContent: state.stock.length ? L('No match in stock', 'Stock-ൽ ഇല്ല') : L('Stock is empty. Add items on the Stock page.', 'Stock-ൽ സാധനങ്ങൾ ഇല്ല. Stock page-ൽ ആദ്യം ചേർക്കൂ.') }));
@@ -5168,7 +5166,7 @@ function posSave(method) {
   leoUndo = before;
   ['pos-amount','pos-desc','pos-name','pos-phone','pos-open','pos-note','bill-cust-name','bill-cust-phone'].forEach(id => $p(id).value = '');
   const lastId = items.length && method !== 'credit' ? state.transactions.at(-1)?.id : null;
-  posMode('cash'); $p('pos-custbox').classList.add('hidden'); ['pos-item','pos-price'].forEach(id => $p(id).value = ''); $p('pos-qty').value = 1; lineTotal();
+  $p('pos-namelist').replaceChildren(); $p('pos-suggest').replaceChildren(); posMode('cash'); $p('pos-custbox').classList.add('hidden'); ['pos-item','pos-price'].forEach(id => $p(id).value = ''); $p('pos-qty').value = 1; lineTotal();
   $p('pos-print').classList.toggle('hidden', !lastId); $p('pos-print').onclick = () => makeBillFromTx(lastId);
   saveState(); renderAll(); showToast(_t('savedToast'));
 }
@@ -5188,13 +5186,13 @@ function buildPos() {
     mk('div', { id: 'pos-manual', className: 'grid grid-cols-2 gap-2' }, input('pos-amount', L('Or amount only ₹', 'അല്ലെങ്കിൽ തുക മാത്രം ₹'), 'number'), input('pos-desc', L('Description', 'വിവരണം'))),
     btn(L('Save', 'സേവ് ചെയ്യുക'), () => posSave(payMode), green + ' w-full'),
     mk('button', { id: 'pos-print', type: 'button', textContent: L('Print / share last bill', 'അവസാന ബിൽ print / share'), className: 'hidden w-full py-2 rounded-xl border border-emerald-600 text-sm font-bold' }));
-  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v14' }));
+  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v16' }));
   $p('pos-root') ? $p('pos-root').replaceWith(root) : $p('pos-tabs').after(root);
-  $p('pos-name').setAttribute('list', 'pos-names');
+  $p('pos-name').after(mk('div', { id: 'pos-namelist', className: 'max-h-48 overflow-y-auto' }));
   $p('pos-names').replaceChildren(...state.customers.map(c => mk('option', { value: c.name })));
   $p('pos-qty').value = 1; for (const k in keep) if ($p(k)) $p(k).value = keep[k];
   if (custOpen) cust.classList.remove('hidden');
-  $p('pos-item').oninput = $p('pos-item').onfocus = $p('pos-item').onclick = suggest; $p('pos-suggest').className = 'max-h-60 overflow-y-auto'; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = fillCustomer;
+  $p('pos-item').oninput = $p('pos-item').onfocus = $p('pos-item').onclick = suggest; $p('pos-suggest').className = 'max-h-60 overflow-y-auto'; $p('pos-qty').oninput = $p('pos-price').oninput = lineTotal; $p('pos-name').oninput = $p('pos-name').onfocus = suggestCustomer;
   $p('pos-item').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $p('pos-suggest').querySelector('button')?.click(); } };
   $p('pos-price').onkeydown = $p('pos-qty').onkeydown = e => { if (e.key === 'Enter') addLine(); };
   posMode(payMode); lineTotal(); posList();
@@ -5255,6 +5253,40 @@ function waNumber(raw) {
   if (/^05\d{8}$/.test(d)) return '971' + d.slice(1);
   if (/^0?[6-9]\d{9}$/.test(d)) return '91' + d.slice(-10);
   return d;
+}
+// every typed word must match a word of the name; names starting with the text come first
+// Malayalam → Manglish, then ignore common spelling differences
+function malRoman(text) {
+  const C = { ക:'k',ഖ:'kh',ഗ:'g',ഘ:'gh',ങ:'ng',ച:'ch',ഛ:'ch',ജ:'j',ഝ:'jh',ഞ:'nj',ട:'t',ഠ:'t',ഡ:'d',ഢ:'d',ണ:'n',ത:'th',ഥ:'th',ദ:'d',ധ:'dh',ന:'n',പ:'p',ഫ:'f',ബ:'b',ഭ:'bh',മ:'m',യ:'y',ര:'r',റ:'r',ല:'l',ള:'l',ഴ:'zh',വ:'v',ശ:'sh',ഷ:'sh',സ:'s',ഹ:'h' };
+  const V = { 'അ':'a','ആ':'aa','ഇ':'i','ഈ':'ee','ഉ':'u','ഊ':'oo','ഋ':'ri','എ':'e','ഏ':'e','ഐ':'ai','ഒ':'o','ഓ':'o','ഔ':'au','ാ':'a','ി':'i','ീ':'ee','ു':'u','ൂ':'oo','ൃ':'ri','െ':'e','േ':'e','ൈ':'ai','ൊ':'o','ോ':'o','ൌ':'au','ൗ':'au','ം':'m','ൺ':'n','ൻ':'n','ർ':'r','ൽ':'l','ൾ':'l','ൿ':'k' };
+  const t = String(text).replace(/ഞ്ച/g, 'ൻച').replace(/ങ്ങ/g, 'ങ').replace(/ങ്ക/g, 'ൻക').replace(/ഞ്ഞ/g, 'ഞ').replace(/റ്റ/g, 'ട്ട').replace(/ന്റ/g, 'ൻട');
+  let out = '';
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i], next = t[i + 1] || '';
+    if (C[ch]) out += C[ch] + (/[\u0D3E-\u0D4D\u0D57]/.test(next) ? '' : 'a');
+    else if (ch === '്') { if (!/[\u0D15-\u0D39]/.test(next)) out += 'u'; }
+    else out += V[ch] ?? ch;
+  }
+  return out;
+}
+const soundKey = x => malRoman(String(x).toLowerCase()).replace(/ee/g, 'i').replace(/oo/g, 'u').replace(/zh/g, 'l').replace(/([tdsb])h/g, '$1').replace(/ch/g, 'c').replace(/(.)\1+/g, '$1');
+function searchNames(list, query) {
+  const q = query.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const rank = name => {
+    const low = name.toLowerCase(), parts = low.split(/[\s()\/,-]+/).filter(Boolean);
+    if (low.startsWith(q) || soundKey(low).startsWith(soundKey(q))) return 0;
+    if (words.every(w => parts.some(p => p.startsWith(w) || soundKey(p).startsWith(soundKey(w))))) return 1;
+    return q.length > 2 && words.every(w => low.includes(w) || soundKey(low).includes(soundKey(w))) ? 2 : 9;
+  };
+  return list.map(x => [rank(x.name), x]).filter(r => r[0] < 9)
+    .sort((a, b) => a[0] - b[0] || a[1].name.localeCompare(b[1].name, state.lang === 'ml' ? 'ml' : 'en')).map(r => r[1]);
+}
+function suggestCustomer() {
+  fillCustomer();
+  const found = searchNames(state.customers, $p('pos-name').value);
+  $p('pos-namelist').replaceChildren(...found.map(c => mk('button', { type: 'button', className: 'w-full text-left px-3 py-2 border-b border-gray-200 text-sm', textContent: `${c.name} — ${formatCurrency(c.balance)}${c.phone && c.phone !== '0000000000' ? ' · ' + c.phone : ''}`,
+    onclick: () => { $p('pos-name').value = c.name; $p('pos-phone').value = ''; fillCustomer(); $p('pos-namelist').replaceChildren(); } })));
 }
 window.addEventListener('load', setupPos);
 </script>
