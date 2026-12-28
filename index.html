@@ -203,10 +203,14 @@ button.bg-emerald-600:has(.fa-whatsapp),a.bg-emerald-600:has(.fa-whatsapp){backg
 </style>
 <style>
 #home-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-#view-home #home-tools button{min-height:5.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1px solid #ddd9ee;background:#fff;font-weight:600}
-#view-home #home-tools button i{font-size:22px;color:#6d4aee}
-#view-home #home-tools button span{font-size:12px}
-body:has(#view-home:not(.hidden)) #tk-btn:has(b[hidden]){display:none}
+#home-tools button{min-height:5.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:16px;border:1px solid #ddd9ee;background:#fff;font-weight:600}
+#home-tools button i{font-size:22px;color:#6d4aee}
+#home-tools button span{font-size:12px}
+@media (max-width:767px){#tk-btn{display:none}}
+#tool-sheet{position:fixed;inset:auto 0 5rem 0;margin:0 auto;width:min(94vw,420px);border:0;border-radius:22px;padding:14px;background:#151a2c}
+#tool-sheet::backdrop{background:rgba(0,0,0,.55)}
+#home-tools button{background:#1d2338!important;color:#eef;border-color:#2a3150!important}
+#nav-plus{justify-self:center;align-self:start;margin-top:-18px;width:60px;height:60px;border-radius:50%;background:#6d4aee;color:#fff;font-size:26px;border:4px solid #151a2c;position:relative}
 </style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
@@ -373,8 +377,7 @@ body:has(#view-home:not(.hidden)) #tk-btn:has(b[hidden]){display:none}
                     </div>
                 </div>
 
-                <div id="home-tools"><button type="button" onclick="openTool('calc')" class="tk-tile"><i class="fa-solid fa-calculator"></i><span>Calculator</span></button><button type="button" onclick="openTool('notes')" class="tk-tile"><i class="fa-solid fa-note-sticky"></i><span>Notepad</span></button><button type="button" onclick="openTool('rem')" class="tk-tile"><i class="fa-solid fa-bell"></i><span>Reminder</span></button><button type="button" onclick="openTool('patta')" class="tk-tile"><i class="fa-solid fa-comment-dollar"></i><span>പറ്റ് Remind</span></button><button type="button" onclick="openTool('sup')" class="tk-tile"><i class="fa-solid fa-truck"></i><span>Supplier</span></button><button type="button" onclick="openTool('exp')" class="tk-tile"><i class="fa-solid fa-hourglass-half"></i><span>Expiry</span></button></div>
-<!-- Summary Alerts Row (Patta Total & Low Stock) -->
+                <!-- Summary Alerts Row (Patta Total & Low Stock) -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div onclick="switchTab('patta')" class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center justify-between cursor-pointer hover:bg-amber-100 transition">
                         <div class="flex items-center gap-3">
@@ -5511,6 +5514,24 @@ function openTerms() {
     'Bill, തുക, UPI ID എന്നിവ ശരിയാണോ എന്ന് ഉപയോഗിക്കുന്നവർ പരിശോധിക്കണം.',
     'App-ൽ മാറ്റങ്ങൾ വരുമ്പോൾ ഈ terms പുതുക്കിയേക്കാം.'].map(x => `<p>• ${x}</p>`).join('');
 }
+</script>
+<dialog id="tool-sheet" onclick="if(event.target===this)this.close()"><div id="home-tools"><button type="button" onclick="this.closest('dialog').close(); switchTab('billing')" class="tk-tile"><i class="fa-solid fa-file-invoice"></i><span>Bill</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('calc')" class="tk-tile"><i class="fa-solid fa-calculator"></i><span>Calculator</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('notes')" class="tk-tile"><i class="fa-solid fa-note-sticky"></i><span>Notepad</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('rem')" class="tk-tile"><i class="fa-solid fa-bell"></i><span>Reminder</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('patta')" class="tk-tile"><i class="fa-solid fa-comment-dollar"></i><span>പറ്റ് Remind</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('sup')" class="tk-tile"><i class="fa-solid fa-truck"></i><span>Supplier</span></button><button type="button" onclick="this.closest('dialog').close(); openTool('exp')" class="tk-tile"><i class="fa-solid fa-hourglass-half"></i><span>Expiry</span></button></div></dialog>
+<script>
+(() => {
+  const nav = document.getElementById('mobile-nav'), render = renderNav;
+  const addPlus = () => {
+    if (document.getElementById('nav-plus')) return;
+    const b = document.createElement('button');
+    b.id = 'nav-plus'; b.type = 'button'; b.setAttribute('aria-label', 'Tools');
+    b.innerHTML = '<i class="fa-solid fa-plus"></i>';
+    b.onclick = () => document.getElementById('tool-sheet').showModal();
+    nav.querySelector('[onclick="switchTab(\'billing\')"]')?.remove();
+    nav.insertBefore(b, nav.children[Math.ceil(nav.children.length / 2)]);
+    nav.style.gridTemplateColumns = `repeat(${nav.children.length}, 1fr)`;
+  };
+  renderNav = () => { render(); addPlus(); };
+  addPlus();
+})();
 </script>
 </body>
 </html>
