@@ -5205,7 +5205,7 @@ function buildPos() {
     mk('div', { id: 'pos-manual', className: 'grid grid-cols-2 gap-2' }, input('pos-amount', L('Or amount only ₹', 'അല്ലെങ്കിൽ തുക മാത്രം ₹'), 'number'), input('pos-desc', L('Description', 'വിവരണം'))),
     btn(L('Save', 'സേവ് ചെയ്യുക'), () => posSave(payMode), green + ' w-full'),
     mk('button', { id: 'pos-print', type: 'button', textContent: L('Print / share last bill', 'അവസാന ബിൽ print / share'), className: 'hidden w-full py-2 rounded-xl border border-emerald-600 text-sm font-bold' }));
-  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v16' }));
+  root.append(mk('div', { className: 'text-right text-xs opacity-50', textContent: 'v32' }));
   $p('pos-root') ? $p('pos-root').replaceWith(root) : $p('pos-tabs').after(root);
   $p('pos-name').after(mk('div', { id: 'pos-namelist', className: 'max-h-48 overflow-y-auto' }));
   $p('pos-names').replaceChildren(...state.customers.map(c => mk('option', { value: c.name })));
@@ -5320,7 +5320,13 @@ window.addEventListener('load', setupPos);
   const method = () => document.querySelector('input[name="billPayMethod"]:checked')?.value || 'cash';
   const shop = () => localStorage.getItem('enteKadaShopName') || t('appName');
   const cust = () => ($('bill-cust-name')?.value || '').trim();
-  const paidNow = () => Math.min(paid ?? (method() === 'credit' ? 0 : sum()), sum());
+  const dueFromAccount = () => {
+const c = state.customers.find(z => z.name.toLowerCase() === cust().toLowerCase());
+const key = list => JSON.stringify(list.map(i => [i.name, Number(i.qty), Number(i.price)]));
+const saved = c?.history?.some(h => h.items && key(h.items) === key(state.currentBill));
+return saved ? Math.min(sum(), Number(c.balance) || 0) : sum();
+};
+const paidNow = () => Math.min(paid ?? (method() === 'credit' ? sum() - dueFromAccount() : sum()), sum());
 
   function paint(withName) {
     const W = 420, c = document.createElement('canvas'), x = c.getContext('2d');
@@ -5374,9 +5380,10 @@ window.addEventListener('load', setupPos);
       for (let r = 0; r < n; r++) for (let c2 = 0; c2 < n; c2++) if (q.isDark(r, c2)) x.fillRect(left + c2 * k, y + r * k, k, k);
       y += n * k + 20; font(12); text(`Scan & Pay ${formatCurrency(amt)}`, W / 2, y, '#17231f', 'center');
     }
-    y += 34; line(y); y += 26; font(15, 700); text('നന്ദി! Thank you!', W / 2, y, '#2a1c6b', 'center');
-    y += 20; font(12); text('വീണ്ടും വരിക. Visit again.', W / 2, y, '#655f7a', 'center'); y += 22;
-    const out = document.createElement('canvas'); out.width = W * 3; out.height = y * 3;
+    y += 24; x.fillStyle = '#2a1c6b'; x.fillRect(0, y, W, 76);
+font(16, 700); text('നന്ദി! Thank you!', W / 2, y + 32, '#fff', 'center');
+font(12); text('വീണ്ടും വരിക · Visit again', W / 2, y + 56, '#ddd9ee', 'center'); y += 76;
+const out = document.createElement('canvas'); out.width = W * 3; out.height = y * 3;
     out.getContext('2d').drawImage(c, 0, 0);
     return out;
   }
@@ -5477,28 +5484,36 @@ window.addEventListener('load', setupPos);
   const inp = (id, ph, type = 'text') => `<input id="tk-${id}" type="${type}" placeholder="${ph}">`;
   const add = '<button data-a="add" class="on">ചേർക്കുക</button>';
   const views = {
-    calc: () => `<input id="tk-sum" readonly value="${h(sum)}" style="font-size:26px;text-align:right"><div class="k">${['C','⌫','%','/','7','8','9','*','4','5','6','-','1','2','3','+','00','0','.','='].map(k => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div>`,
-    notes: () => `<textarea id="tk-a" rows="3" placeholder="പുതിയ note"></textarea>${add}` + T().notes.map(n => `<div class="r"><span style="white-space:pre-wrap">${h(n.a)}</span><a target="_blank" href="https://wa.me/?text=${encodeURIComponent(n.a)}"><i class="fa-brands fa-whatsapp"></i></a>${del('notes', n.id)}</div>`).join(''),
-    rem: () => inp('a', 'എന്ത് ഓർമ്മിപ്പിക്കണം?') + inp('date', '', 'date') + add + [...T().rem].sort((a, b) => a.date.localeCompare(b.date)).map(r => `<div class="r"><span style="${r.date <= today() ? 'color:#fca5a5' : ''}">${h(r.a)}<br><small>${h(r.date)}</small></span>${del('rem', r.id)}</div>`).join(''),
-    patta: () => (state.customers || []).filter(c => c.balance > 0).map(c => {
+    calc: () => `<input id="tk-sum" readonly value="${h(sum)}" style="font-size:26px;text-align:right"><div class="k">${['C','⌫','%','/','7','8','9','*','4','5','6','-','1','2','3','+','00','0','.','='].map(k => `<button data-a="key" data-v="${k}">${k}</button>`).join('')}</div><input id="tk-got" type="number" inputmode="decimal" placeholder="കിട്ടിയ തുക ₹ (ബിൽ തുക മുകളിൽ)"><p id="tk-change" style="text-align:center;font-weight:700"></p>`,
+    notes: () => `<input data-q placeholder="🔍 Note തിരയുക"><textarea id="tk-a" rows="3" placeholder="പുതിയ note"></textarea>${add}` + T().notes.map(n => `<div class="r"><span style="white-space:pre-wrap">${h(n.a)}</span><a target="_blank" href="https://wa.me/?text=${encodeURIComponent(n.a)}"><i class="fa-brands fa-whatsapp"></i></a>${del('notes', n.id)}</div>`).join(''),
+    rem: () => inp('a', 'എന്ത് ഓർമ്മിപ്പിക്കണം?') + inp('date', '', 'date') + [['ഇന്ന്', 0], ['നാളെ', 1], ['7 ദിവസം', 7]].map(([l, n]) => `<button data-a="day" data-v="${n}">${l}</button>`).join('') + add + [...T().rem].sort((a, b) => a.date.localeCompare(b.date)).map(r => `<div class="r"><span style="${r.date <= today() ? 'color:#fca5a5' : ''}">${h(r.a)}<br><small>${h(r.date)}</small></span>${del('rem', r.id)}</div>`).join(''),
+    patta: () => `<p style="font-weight:700">ആകെ കിട്ടാനുള്ളത്: ${formatCurrency((state.customers || []).reduce((n, c) => n + Math.max(0, Number(c.balance) || 0), 0))}</p><input data-q placeholder="🔍 പേര് തിരയുക">` + ((state.customers || []).filter(c => c.balance > 0).map(c => {
       const p = String(c.phone || '').replace(/\D/g, '');
       const msg = `${c.name}, ${localStorage.getItem('enteKadaShopName') || t('appName')}-ൽ ${formatCurrency(c.balance)} ബാക്കി ഉണ്ട്. സൗകര്യം പോലെ അടയ്ക്കുമല്ലോ.`;
       return `<div class="r"><span>${h(c.name)}<br><small>${formatCurrency(c.balance)}</small></span><a target="_blank" href="https://wa.me/${/[1-9]/.test(p) ? waNumber(p) : ''}?text=${encodeURIComponent(msg)}"><i class="fa-brands fa-whatsapp"></i> Remind</a></div>`;
-    }).join('') || '<p>ബാക്കി ആർക്കും ഇല്ല.</p>',
-    sup: () => inp('a', 'Supplier പേര്') + inp('n', 'തുക ₹', 'number') + '<button data-a="add" class="on">+ വാങ്ങി (കടം)</button><button data-a="pay">− കൊടുത്തു</button>' + T().sup.map(s => `<div class="r"><span>${h(s.a)}</span><b>${formatCurrency(s.n)}</b>${del('sup', s.id)}</div>`).join(''),
-    exp: () => inp('a', 'സാധനം') + inp('date', '', 'date') + add + [...T().exp].sort((a, b) => a.date.localeCompare(b.date)).map(e => `<div class="r"><span style="color:${e.date <= today() ? '#fca5a5' : e.date <= today(7) ? '#fcd34d' : '#86efac'}">${h(e.a)}<br><small>Expiry: ${h(e.date)}</small></span>${del('exp', e.id)}</div>`).join(''),
+    }).join('') || '<p>ബാക്കി ആർക്കും ഇല്ല.</p>'),
+    sup: () => `<p style="font-weight:700">ആകെ കൊടുക്കാനുള്ളത്: ${formatCurrency(T().sup.reduce((n, x) => n + Math.max(0, x.n), 0))}</p>` + inp('a', 'Supplier പേര്') + inp('n', 'തുക ₹', 'number') + '<button data-a="add" class="on">+ വാങ്ങി (കടം)</button><button data-a="pay">− കൊടുത്തു</button>' + T().sup.map(s => `<div class="r"><span>${h(s.a)}</span><b>${formatCurrency(s.n)}</b>${del('sup', s.id)}</div>`).join(''),
+    exp: () => inp('a', 'സാധനം') + inp('date', '', 'date') + add + [...T().exp].sort((a, b) => a.date.localeCompare(b.date)).map(e => `<div class="r"><span style="color:${e.date <= today() ? '#fca5a5' : e.date <= today(7) ? '#fcd34d' : '#86efac'}">${h(e.a)}<br><small>Expiry: ${h(e.date)} • ${e.date < today() ? 'തീർന്നു' : e.date === today() ? 'ഇന്ന് തീരും' : Math.round((new Date(e.date) - new Date(today())) / 864e5) + ' ദിവസം ബാക്കി'}</small></span>${del('exp', e.id)}</div>`).join(''),
     upi: () => `<p>Bill-ൽ QR വരാൻ നിങ്ങളുടെ UPI ID:</p><input id="tk-a" placeholder="name@bank" value="${h(T().upi)}"><button data-a="upi" class="on">Save</button>`
   };
   const render = () => {
-    d.innerHTML = `<button data-a="close" aria-label="Back" style="float:left">←</button><div style="clear:both">${Object.entries(tabs).filter(([k]) => tab !== 'upi' && k !== 'upi').map(([k, v]) => `<button data-a="tab" data-v="${k}" class="${k === tab ? 'on' : ''}">${v}</button>`).join('')}</div>${views[tab]()}`;
+    d.innerHTML = `<button data-a="close" aria-label="Back" style="float:left">←</button><h3 style="text-align:center;font-weight:700;padding:8px 40px 12px 0;clear:none">${tab === 'upi' ? 'UPI ID' : tabs[tab]}</h3><div style="clear:both"></div>${views[tab]()}`;
     const b = btn.querySelector('b'); b.textContent = due(); b.hidden = !due();
   };
+  d.addEventListener('input', e => {
+    if (e.target.matches('[data-q]')) { const q = e.target.value.toLowerCase(); d.querySelectorAll('.r').forEach(r => r.style.display = r.textContent.toLowerCase().includes(q) ? '' : 'none'); }
+    if (e.target.id === 'tk-got') {
+      const bill = Number(sum), got = Number(e.target.value), out = d.querySelector('#tk-change');
+      out.textContent = !e.target.value ? '' : !(bill > 0) ? 'ആദ്യം ബിൽ തുക അടിക്കൂ (= അമർത്തുക)' : got >= bill ? 'ബാക്കി കൊടുക്കാൻ: ' + formatCurrency(+(got - bill).toFixed(2)) : 'ഇനി കിട്ടാനുള്ളത്: ' + formatCurrency(+(bill - got).toFixed(2));
+    }
+  });
   btn.onclick = () => { if (tab === 'upi') tab = 'calc'; render(); d.showModal(); };
   window.openTool = k => { tab = k; render(); d.showModal(); };
   d.onclick = e => {
     const el = e.target.closest('[data-a]'); if (!el) return;
     const { a, v, k, id } = el.dataset, val = x => (d.querySelector('#tk-' + x)?.value || '').trim();
     if (a === 'close') return d.close();
+    if (a === 'day') { d.querySelector('#tk-date').value = today(Number(v)); return; }
     if (a === 'tab') tab = v;
     if (a === 'key') {
       if (v === 'C') sum = '';
@@ -5617,7 +5632,7 @@ function openTerms() {
   };
   const make = makeBillFromTx;
   makeBillFromTx = id => { setBillView(id); state.reprint = true; make(id); };
-  new MutationObserver(() => { if (modal.classList.contains('hidden') && state.reprint) reset(); }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { if (modal.classList.contains('hidden') && state.reprint) reset(); }).observe(modal, { attributes: true, attributeFilter: ['class', 'open'] });
   if (state.reprint) reset();
   const record = recordBillAsSale;
   recordBillAsSale = () => {
@@ -5771,6 +5786,175 @@ function openTerms() {
     const r = tk.getBoundingClientRect();
     if (e.target === tk && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) setTimeout(() => tk.close(), 50);
   });
+})();
+</script>
+<script>
+// --- BACK goes one step, not all the way out ---
+window.addEventListener('load', () => {
+  const layers = () => [...document.querySelectorAll('[id^="modal-"], #bill-modal, dialog')];
+  const isOpen = e => e.tagName === 'DIALOG' ? e.open : !e.classList.contains('hidden');
+  const snap = () => ({ tab: activeTab, open: layers().filter(isOpen).map(e => e.id).sort() });
+  const same = (a, b) => a.tab === b.tab && a.open.join() === b.open.join();
+  const stack = [snap()];
+  history.replaceState({ ek: 0 }, '');
+  const changed = () => {
+    const now = snap(), top = stack[stack.length - 1];
+    if (same(now, top)) return;
+    const prev = stack[stack.length - 2], menus = ['modal-more-menu', 'tool-sheet'], has = x => menus.some(m => x?.open.includes(m));
+    // closing a tool that was opened from the More menu returns to the menu
+    if (!now.open.length && has(prev) && !has(top) && now.tab === top.tab) return history.back();
+    const at = stack.findLastIndex(s => same(s, now));
+    if (at >= 0) { const steps = stack.length - 1 - at; stack.length = at + 1; history.go(-steps); }
+    else { stack.push(now); history.pushState({ ek: stack.length - 1 }, ''); }
+  };
+  addEventListener('popstate', e => {
+    const i = e.state?.ek ?? 0, to = stack[i];
+    if (!to) return;
+    stack.length = i + 1;
+    if (activeTab !== to.tab) switchTab(to.tab);
+    const all = layers(), want = el => to.open.includes(el.id);
+    all.filter(el => !want(el)).forEach(el => el.tagName === 'DIALOG' ? el.open && el.close() : el.classList.add('hidden'));
+    all.filter(want).forEach(el => el.tagName === 'DIALOG' ? !el.open && el.showModal() : el.classList.remove('hidden'));
+  });
+  new MutationObserver(changed).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+});
+</script>
+<style>@media print{body:has(>#print-bill)>#modal-bill-preview{display:none!important}}</style>
+<script>
+// tap the shop name in the More menu to change it everywhere
+(() => {
+  const el = document.getElementById('mm-name');
+  el.title = 'Edit'; el.style.cursor = 'pointer';
+  const pen = document.createElement('button');
+  pen.type = 'button'; pen.textContent = '✏️'; pen.style.marginLeft = '8px';
+  const edit = () => {
+    const name = (prompt('കടയുടെ പേര് / Shop name', t('appName')) || '').replace(/[<>"&]/g, '').trim();
+    if (!name) return;
+    localStorage.setItem('enteKadaShopName', name); applyTranslations(); renderAll(); el.textContent = name;
+  };
+  el.onclick = pen.onclick = edit; el.after(pen);
+})();
+</script>
+<script>
+(() => {
+  // print exactly one page, from its own frame
+  triggerNativePrint = () => {
+    const img = document.querySelector('#bill-preview-content img'); if (!img) return;
+    const mm = Math.ceil(80 * img.naturalHeight / img.naturalWidth) + 2;
+    document.getElementById('print-frame')?.remove();
+    const f = document.createElement('iframe'); f.id = 'print-frame';
+    f.style.cssText = 'position:fixed;width:0;height:0;border:0';
+    f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); };
+    f.srcdoc = `<style>@page{size:80mm ${mm}mm;margin:0}html,body{margin:0;height:100%;overflow:hidden}img{display:block;margin:auto;max-width:100%;max-height:100%}</style><img src="${img.src}">`;
+    document.body.append(f);
+  };
+  // save as image, next to save as PDF
+  const pdfBtn = document.querySelector('button[onclick="downloadBillFile()"]');
+  if (pdfBtn) {
+    const b = pdfBtn.cloneNode(false); b.removeAttribute('onclick'); b.textContent = '🖼️ Save Image';
+    b.onclick = () => { const img = document.querySelector('#bill-preview-content img'); if (!img) return; const a = document.createElement('a'); a.href = img.src; a.download = `bill-${Date.now()}.png`; document.body.append(a); a.click(); a.remove(); };
+    pdfBtn.after(b);
+  }
+  if (typeof showBill === 'function') {
+    const show = showBill;
+    showBill = bill => show(bill && bill.method === 'credit' ? { ...bill, due: state.customers.find(c => c.name.toLowerCase() === String(bill.name).toLowerCase())?.balance || 0 } : bill);
+  }
+  // undo for deletes
+  const stack = [];
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'undo-btn'; btn.hidden = true;
+  btn.style.cssText = 'position:fixed;left:12px;bottom:96px;z-index:60;padding:10px 16px;border-radius:99px;background:#2a1c6b;color:#fff;font-size:13px;font-weight:700;box-shadow:0 4px 12px #0006';
+  const label = () => { btn.hidden = !stack.length; btn.textContent = `↩ Undo (${stack.length})`; };
+  const take = () => ({ s: JSON.stringify(state), c: localStorage.getItem('enteKadaChitti') });
+  btn.onclick = () => {
+    const last = stack.pop(); if (!last) return;
+    const now = take();
+    if (now.s !== last.after.s || now.c !== last.after.c) { stack.length = 0; label(); return showToast('പുതിയ entry വന്നതിനാൽ undo പറ്റില്ല'); }
+    state = JSON.parse(last.s);
+    if (last.c !== null) { localStorage.setItem('enteKadaChitti', last.c); chittiEntries = JSON.parse(last.c); }
+    saveState(); renderAll(); label();
+  };
+  Object.getOwnPropertyNames(window).filter(n => /^(delete|remove|clear)[A-Z]/.test(n) && !/^(removeEventListener|clearTimeout|clearInterval)$/.test(n) && typeof window[n] === 'function' && !/native code/.test(window[n])).forEach(n => {
+    const fn = window[n];
+    window[n] = (...args) => {
+      const before = take(), result = fn(...args), after = take();
+      if (!saving && (before.s !== after.s || before.c !== after.c)) { stack.push({ ...before, after }); if (stack.length > 10) stack.shift(); label(); }
+      return result;
+    };
+  });
+  let saving = false;
+  const record = recordBillAsSale;
+  recordBillAsSale = () => { saving = true; try { record(); } finally { saving = false; stack.length = 0; label(); } };
+  document.body.append(btn);
+})();
+</script>
+<script>
+(() => {
+  const d = document.getElementById('tk');
+  const T = () => { const t = state.tools || (state.tools = {}); for (const k of ['notes','rem','sup','exp','hist','suplog']) t[k] = t[k] || []; return t; };
+  const el = (tag, text = '', css = '') => { const e = document.createElement(tag); e.textContent = text; e.style.cssText = css; return e; };
+  const button = (text, run) => { const b = el('button', text, 'padding:8px 14px;border-radius:10px;border:1px solid #8b5cf6;margin:6px 6px 0 0;font-size:13px'); b.type = 'button'; b.onclick = e => { e.stopPropagation(); run(); }; return b; };
+  const days = date => Math.round((new Date(date) - new Date(new Date().toLocaleDateString('en-CA'))) / 864e5);
+  const soundOn = () => localStorage.getItem('enteKadaSound') !== 'off';
+  let audio;
+  const beep = () => {
+    if (!soundOn()) return;
+    try {
+      audio = audio || new AudioContext(); audio.resume();
+      [0, .3, .6].forEach(at => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.value = .25; o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + at); o.stop(audio.currentTime + at + .18); });
+    } catch {}
+  };
+  const alerts = () => {
+    const t = T(), out = [];
+    t.rem.filter(r => days(r.date) <= 0).forEach(r => out.push(['⏰ ' + r.a + ' (' + r.date + ')', '#b42318']));
+    t.exp.filter(e => days(e.date) <= 7).forEach(e => { const n = days(e.date); out.push([n < 0 ? `⛔ ${e.a}: expired` : `⚠️ ${e.a}: ${n} ദിവസത്തിൽ expire`, n < 0 ? '#b42318' : '#b45309']); });
+    const owe = state.customers.filter(c => c.balance > 0).sort((a, b) => b.balance - a.balance);
+    if (owe.length) out.push([`📒 പറ്റ്: ${owe.length} പേർ, ${formatCurrency(owe.reduce((s, c) => s + c.balance, 0))} (${owe.slice(0, 3).map(c => c.name + ' ' + formatCurrency(c.balance)).join(', ')})`, '#3730a3']);
+    t.sup.filter(s => s.n > 0).forEach(s => out.push([`🚚 ${s.a}-ക്ക് കൊടുക്കാൻ ${formatCurrency(s.n)}`, '#065f46']));
+    return out;
+  };
+  const soundButton = () => { const b = button('', () => { localStorage.setItem('enteKadaSound', soundOn() ? 'off' : 'on'); b.textContent = soundOn() ? '🔔 Sound ON' : '🔕 Sound OFF'; beep(); }); b.textContent = soundOn() ? '🔔 Sound ON' : '🔕 Sound OFF'; return b; };
+  const showAlerts = () => {
+    document.getElementById('alert-box')?.remove();
+    const list = alerts(); if (!list.length) return;
+    const box = el('div', '', 'position:fixed;left:10px;right:10px;top:10px;z-index:90;max-width:420px;margin:auto;max-height:60vh;overflow:auto;background:#fff;color:#111;border-radius:16px;padding:12px;box-shadow:0 8px 24px #0007');
+    box.id = 'alert-box';
+    box.append(el('b', 'ഓർമ്മപ്പെടുത്തൽ / Alerts'), ...list.map(([text, color]) => el('div', text, `color:${color};font-size:13px;padding:6px 0;border-bottom:1px solid #eee`)), soundButton(), button('✕ Close', () => box.remove()));
+    document.body.append(box);
+  };
+  const save = (name, text) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.append(a); a.click(); a.remove(); };
+  const extra = () => {
+    if (!d.firstChild || d.querySelector('#tk-extra')) return;
+    const title = d.querySelector('h3')?.textContent, t = T(), x = el('div', '', 'margin-top:12px'); x.id = 'tk-extra';
+    const row = (text, color = 'inherit') => el('div', text, `font-size:13px;padding:5px 0;border-bottom:1px solid #8884;white-space:pre-wrap;color:${color}`);
+    if (title === 'Calculator') x.append(el('b', `History (${t.hist.length}/50)`), ...t.hist.map(h => row(h)), button('History മായ്ക്കുക', () => { t.hist = []; saveState(); x.remove(); }));
+    if (title === 'Notepad') {
+      const view = el('div');
+      x.append(button('👁 എല്ലാം കാണുക', () => view.replaceChildren(...t.notes.map(n => row(n.a)))), button('⬇ Download', () => save('notes.txt', t.notes.map(n => n.a).join('\n\n'))), view);
+    }
+    if (title === 'Reminder') x.append(soundButton(), button('Alerts കാണുക', () => { d.close(); showAlerts(); beep(); }));
+    if (title === 'Supplier') x.append(el('b', 'കൊടുത്തതും വാങ്ങിയതും'), ...t.suplog.map(s => row(`${s.date} · ${s.a} · ${s.paid ? 'കൊടുത്തു' : 'ബാക്കി ചേർത്തു'} ${formatCurrency(s.n)}`, s.paid ? '#22c55e' : '#f59e0b')));
+    if (title === 'Expiry') x.append(el('b', 'Status'), ...[...t.exp].sort((a, b) => a.date.localeCompare(b.date)).map(e => { const n = days(e.date); return row(`${e.a} · ${e.date} · ${n < 0 ? 'EXPIRED' : n + ' ദിവസം ബാക്കി'}`, n < 0 ? '#ef4444' : n <= 7 ? '#f59e0b' : '#22c55e'); }));
+    d.append(x);
+  };
+  new MutationObserver(extra).observe(d, { childList: true });
+  d.addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const { a, v } = b.dataset, title = d.querySelector('h3')?.textContent;
+    if (a === 'key' && v === '=') {
+      const sum = d.querySelector('#tk-sum')?.value;
+      setTimeout(() => { const result = d.querySelector('#tk-sum')?.value; if (result && sum !== result) { T().hist.unshift(`${sum} = ${result}`); T().hist.length = Math.min(T().hist.length, 50); saveState(); d.querySelector('#tk-extra')?.remove(); extra(); } });
+    }
+    if (title === 'Supplier' && (a === 'add' || a === 'pay')) {
+      const name = d.querySelector('#tk-a')?.value.trim(), n = Number(d.querySelector('#tk-n')?.value);
+      if (name && n > 0) { T().suplog.unshift({ a: name, n, paid: a === 'pay', date: new Date().toLocaleDateString('en-IN') }); T().suplog.length = Math.min(T().suplog.length, 100); }
+    }
+  }, true);
+  showAlerts();
+  // browsers allow sound only after a touch
+  addEventListener('pointerdown', () => { if (document.getElementById('alert-box')) beep(); }, { once: true });
+  let seen = JSON.stringify(alerts());
+  setInterval(() => { const now = JSON.stringify(alerts().filter(a => /^[⏰⚠⛔]/.test(a[0]))); if (now !== seen && now !== '[]') { showAlerts(); beep(); } seen = now; }, 60000);
+  seen = JSON.stringify(alerts().filter(a => /^[⏰⚠⛔]/.test(a[0])));
 })();
 </script>
 </body>
