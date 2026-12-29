@@ -1780,7 +1780,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 totalMembers: parseInt(document.getElementById('ch-total-members').value, 10) || 1,
                 dueDate: parseInt(document.getElementById('ch-due-date').value, 10) || 1,
                 members: chittiDraftGroup?.members || [],
-                date: chittiDraftGroup?.date || new Date().toISOString().split('T')[0]
+                date: chittiDraftGroup?.date || new Date().toLocaleDateString('en-CA')
             };
 
             const summaryEl = document.getElementById('chitti-step2-summary');
@@ -1935,7 +1935,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const g = chittiEntries.find(c => c.id === groupId);
             const m = g?.members?.find(x => x.id === memberId);
             if (!g || !m) return;
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
             document.getElementById('chitti-action-title').textContent = `അടവ് ചേർക്കുക - ${m.name}`;
             document.getElementById('chitti-action-body').innerHTML = `
                 <form onsubmit="saveChittiMemberPay(event, ${groupId}, ${memberId})" class="space-y-3">
@@ -2181,7 +2181,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 id: Date.now(),
                 name,
                 amount,
-                date: new Date().toISOString().split('T')[0]
+                date: new Date().toLocaleDateString('en-CA')
             });
             localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
             e.target.reset();
@@ -2943,7 +2943,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 desc,
                 amount,
                 time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-                date: now.toISOString().split('T')[0]
+                date: now.toLocaleDateString('en-CA')
             });
             saveState();
             e.target.reset();
@@ -3319,7 +3319,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
         // --- INTERACTIONS: REPORT ---
         let reportPeriod = 'day'; // 'day' | 'month' | 'year'
         let reportGraphMode = 'daily'; // 'daily' | 'weekly' | 'monthly'
-        let reportDateStr = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+        let reportDateStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
         let reportSearchQuery = '';
         let currentReportWaText = '';
 
@@ -3360,21 +3360,21 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const now = new Date();
             if (kind === 'today') {
                 reportPeriod = 'day';
-                reportDateStr = now.toISOString().split('T')[0];
+                reportDateStr = now.toLocaleDateString('en-CA');
             } else if (kind === 'yesterday') {
                 reportPeriod = 'day';
                 now.setDate(now.getDate() - 1);
-                reportDateStr = now.toISOString().split('T')[0];
+                reportDateStr = now.toLocaleDateString('en-CA');
             } else if (kind === 'month') {
                 reportPeriod = 'month';
-                reportDateStr = now.toISOString().split('T')[0];
+                reportDateStr = now.toLocaleDateString('en-CA');
             }
             renderReportContent();
         }
 
         function openReportModal() {
             document.getElementById('modal-report').classList.remove('hidden');
-            if (!reportDateStr) reportDateStr = new Date().toISOString().split('T')[0];
+            if (!reportDateStr) reportDateStr = new Date().toLocaleDateString('en-CA');
             renderReportContent();
         }
 
@@ -3391,7 +3391,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
 
             // Filter transactions by Day / Month / Year + Search Query
             const filteredTx = state.transactions.filter(tx => {
-                const d = tx.date || new Date().toISOString().split('T')[0];
+                const d = tx.date || new Date().toLocaleDateString('en-CA');
                 let matchDate = true;
                 if (reportPeriod === 'day') matchDate = (d === reportDateStr);
                 else if (reportPeriod === 'month') matchDate = d.startsWith(`${yr}-${mo}`);
@@ -3698,7 +3698,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const payMethod = document.querySelector('input[name="billPayMethod"]:checked')?.value || 'cash';
             const now = new Date();
             const time = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-            const today = now.toISOString().split('T')[0];
+            const today = now.toLocaleDateString('en-CA');
 
             if (payMethod === 'credit') {
                 const name = custName || 'Customer';
@@ -4046,7 +4046,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 ? (parseFloat(openingInput.value) || 0)
                 : (parseFloat(localStorage.getItem('enteKadaOpeningCash') || '0') || 0);
 
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
             let cashSales = 0, expenses = 0, upi = 0, pattaCollected = 0;
 
             state.transactions.forEach(tx => {
@@ -4098,7 +4098,8 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 '<div class="flex justify-between text-emerald-700"><span>Cash Sales:</span><span class="font-bold">+' + formatCurrency(totals.cashSales) + '</span></div>' +
                 '<div class="flex justify-between text-rose-700"><span>Expenses:</span><span class="font-bold">-' + formatCurrency(totals.expenses) + '</span></div>' +
                 '<div class="flex justify-between text-blue-700"><span>GPay / UPI:</span><span class="font-bold">' + formatCurrency(totals.upi) + '</span></div>' +
-                '<div class="flex justify-between text-amber-700"><span>Pattu Collected (അടവ്):</span><span class="font-bold">' + formatCurrency(totals.pattaCollected) + '</span></div>' +
+                '<div class="flex justify-between"><span>ഇന്ന് പറ്റ് കൊടുത്തത്:</span><span class="font-bold">' + formatCurrency(totals.pattaGiven) + '</span></div>' +
+'<div class="flex justify-between text-amber-700"><span>Pattu Collected (അടവ്):</span><span class="font-bold">' + formatCurrency(totals.pattaCollected) + '</span></div>' +
                 '<div class="border-t border-gray-300 pt-2.5 flex justify-between text-base font-bold"><span>Closing Cash:</span><span>' + formatCurrency(totals.closingCash) + '</span></div>' +
                 '</div><p class="text-[11px] text-gray-400 text-center mt-6">Generated by ' + t('appName') + '</p></body></html>';
             try {
@@ -4440,7 +4441,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const badges = [];
             const now = new Date();
             const timeStr = now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-            const todayStr = now.toISOString().split('T')[0];
+            const todayStr = now.toLocaleDateString('en-CA');
 
             actions.forEach(act => {
                 if (act.type === 'add_tx' && act.amount > 0) {
@@ -4609,7 +4610,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const balance = parseFloat(document.getElementById('cust-balance').value) || 0;
             const note = (document.getElementById('cust-note')?.value || '').trim();
             if (!name || !phone) return;
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
             state.customers.unshift({
                 id: Date.now(),
                 name,
@@ -4647,7 +4648,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const amount = parseFloat(document.getElementById('patta-modal-amount').value) || 0;
             const note = (document.getElementById('patta-modal-note')?.value || '').trim();
             if (amount <= 0) return;
-            const today = new Date().toISOString().split('T')[0];
+            const today = new Date().toLocaleDateString('en-CA');
             if (type === 'credit') {
                 c.balance = Number(c.balance || 0) + amount;
             } else {
@@ -4701,7 +4702,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const blob = new Blob([htmlDoc], { type: 'text/html' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `bill-${new Date().toISOString().split('T')[0]}.html`;
+            a.download = `bill-${new Date().toLocaleDateString('en-CA')}.html`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -4819,7 +4820,7 @@ function leoStock(name) {
 function leoStatus(i) { i.status = i.qty <= 0 ? 'out' : (i.qty <= (i.lowStockAlert || 0) ? 'low' : 'in'); }
 function leoTx(type, method, amount, desc) {
   const now = new Date();
-  state.transactions.push({ id: Date.now(), type, method, amount, desc, date: now.toISOString().split('T')[0], time: now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) });
+  state.transactions.push({ id: Date.now(), type, method, amount, desc, date: now.toLocaleDateString('en-CA'), time: now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) });
 }
 function leoRun(raw) {
   const q = raw.toLowerCase().replace(/,(?=\d)/g,'').replace(/ആയിരം/g,'1000').replace(/അഞ്ഞൂറ്/g,'500').replace(/ഇരുനൂറ്/g,'200').replace(/നൂറ്/g,'100').trim();
@@ -4883,7 +4884,7 @@ function leoRun(raw) {
       if (!c) state.customers.unshift(cust);
       const type = paid ? 'payment' : 'credit';
       cust.balance = paid ? Math.max(0, cust.balance - n) : cust.balance + n;
-      cust.lastDate = new Date().toISOString().split('T')[0];
+      cust.lastDate = new Date().toLocaleDateString('en-CA');
       (cust.history = cust.history || []).unshift({ date: cust.lastDate, type, amount: n, note: 'Leo' });
       return `${cust.name}: ${formatCurrency(n)} ${paid ? 'കിട്ടി' : 'പറ്റ് ചേർത്തു'}. ബാക്കി ${formatCurrency(cust.balance)}.`;
     });
@@ -4948,13 +4949,13 @@ function leoData() {
   return {
     customers: state.customers.slice(0,100).map(c => ({ name: c.name, balance: c.balance })),
     stock: state.stock.filter(s => s.qty || s.sellingPrice || s.status !== 'in').slice(0,150).map(s => [s.name, s.qty, s.unit, s.sellingPrice, s.status]),
-    today: state.transactions.filter(t => t.date === new Date().toISOString().split('T')[0]).slice(-60).map(t => [t.type, t.method, t.amount]),
+    today: state.transactions.filter(t => t.date === new Date().toLocaleDateString('en-CA')).slice(-60).map(t => [t.type, t.method, t.amount]),
     bill: state.currentBill.map(i => [i.name, i.qty, i.price])
   };
 }
 function leoApply(actions) {
   if (actions.some(a => a.type === 'undo')) return leoRun('undo');
-  const before = JSON.stringify(state), errors = [], today = new Date().toISOString().split('T')[0];
+  const before = JSON.stringify(state), errors = [], today = new Date().toLocaleDateString('en-CA');
   for (const a of actions) {
     const n = Number(a.amount), name = String(a.name || '').replace(/[<>"'`&]/g,'').trim();
     const item = leoStock(name);
@@ -5076,7 +5077,7 @@ function chittiPay(name, amount) {
   if (found.length > 1) return 'ആ പേര് ഒന്നിലധികം ചിട്ടിയിലുണ്ട്. ചിട്ടി page-ൽ നേരിട്ട് ചേർക്കൂ.';
   leoChittiUndo = JSON.stringify(chittiEntries); leoUndo = null;
   const { m } = found[0];
-  (m.payments = m.payments || []).unshift({ id: Date.now(), amount, date: new Date().toISOString().split('T')[0] });
+  (m.payments = m.payments || []).unshift({ id: Date.now(), amount, date: new Date().toLocaleDateString('en-CA') });
   localStorage.setItem('enteKadaChitti', JSON.stringify(chittiEntries));
   return `${m.name}: ചിട്ടി അടവ് ${formatCurrency(amount)} ചേർത്തു.`;
 }
@@ -5105,7 +5106,7 @@ const $p = id => document.getElementById(id);
 const mk = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const box = 'w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm bg-transparent';
 const green = 'py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm';
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => new Date().toLocaleDateString('en-CA');
 // adding to a reopened old bill starts a new bill (fixes the duplicate lock)
 function freshBill() { if (isReprintBill) { state.currentBill = []; isReprintBill = false; } }
 const _addBillItem = addBillItem; addBillItem = e => { freshBill(); _addBillItem(e); };
@@ -6085,10 +6086,10 @@ window.addEventListener('load', () => {
 </script>
 <script>
 /* കണക്ക്: ഭാഗിക payment, പറ്റ് Cash/UPI, പണം കടം */
-(() => {
+addEventListener('load', () => {
   const $ = id => document.getElementById(id);
   const tx2 = (en, ml) => state.lang === 'ml' ? ml : en;
-  const day = () => new Date().toISOString().split('T')[0];
+  const day = () => new Date().toLocaleDateString('en-CA');
 
   const addPaid = () => {
     const modes = $('pos-modes');
@@ -6099,7 +6100,7 @@ window.addEventListener('load', () => {
     i.placeholder = tx2('Paid ₹ (leave empty if fully paid)', 'അടച്ച തുക ₹ (മുഴുവനും ആണെങ്കിൽ ഒഴിച്ചിടൂ)');
     modes.after(i);
   };
-  new MutationObserver(addPaid).observe($('pos-root'), { childList: true, subtree: true });
+  new MutationObserver(addPaid).observe($('view-transactions'), { childList: true, subtree: true });
   addPaid();
 
   const save = posSave;
@@ -6181,7 +6182,44 @@ window.addEventListener('load', () => {
       return out;
     };
   });
-})();
+});
+</script>
+<script>
+addEventListener('load', () => {
+  const today = () => new Date().toLocaleDateString('en-CA');
+  // Leo: "GPay / UPI" repayment is UPI, not cash
+  const submit = handleAiSubmit;
+  handleAiSubmit = async e => {
+    const text = document.getElementById('ai-input').value;
+    const old = new Set(state.customers.flatMap(c => c.history || []));
+    await submit(e);
+    if (!/gpay|google pay|upi|phonepe|ജിപേ|ഗൂഗിൾ പേ|യുപിഐ/i.test(text)) return;
+    let changed = false;
+    state.customers.forEach(c => (c.history || []).forEach(h => { if (!old.has(h) && h.type === 'payment' && !h.method) { h.method = 'upi'; changed = true; } }));
+    if (changed) { saveState(); renderAll(); }
+  };
+  // closing: show today's patta sales on their own line (never added to cash)
+  const totals = getShiftClosingTotals;
+  getShiftClosingTotals = () => {
+    const r = totals();
+    r.pattaGiven = state.customers.reduce((sum, c) => sum + (c.history || []).reduce((s, h) =>
+      s + (h.date === r.today && h.type === 'credit' && !h.lent && h.method !== 'void' && !/^Opening balance/.test(h.note || '') ? Number(h.amount) || 0 : 0), 0), 0);
+    return r;
+  };
+  const label = () => state.lang === 'ml' ? 'ഇന്ന് പറ്റ് കൊടുത്തത്' : 'Patta given today';
+  const summary = updateShiftClosingSummary;
+  updateShiftClosingSummary = (...a) => {
+    const out = summary(...a), patta = document.getElementById('sc-patta');
+    if (patta) {
+      let row = document.getElementById('sc-given');
+      if (!row) { row = document.createElement('div'); row.id = 'sc-given'; row.className = 'flex justify-between text-xs font-bold py-1'; patta.parentElement.after(row); }
+      const name = document.createElement('span'), value = document.createElement('span');
+      name.textContent = label(); value.textContent = formatCurrency(getShiftClosingTotals().pattaGiven);
+      row.replaceChildren(name, value);
+    }
+    return out;
+  };
+});
 </script>
 </body>
 </html>
