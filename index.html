@@ -273,6 +273,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
 #tk:has(input[placeholder="name@bank"]){margin:0 auto auto!important;width:min(calc(100% - 32px),400px)!important;height:88vh;max-height:88vh;border-radius:0 0 28px 28px;animation:mm-drop .35s ease-out}
 @media (prefers-reduced-motion:reduce){:is(#modal-more-info,#modal-ai-settings,#modal-subscription)>div,#tk{animation:none!important}}
 </style>
+<style>#bill-paid{display:none!important}</style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
 
@@ -2744,7 +2745,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 const priceInfo = item.sellingPrice ? `₹${item.sellingPrice}` : '';
                 const qtyInfo = `${item.qty ?? 0} ${item.unit || 'pcs'}`;
                 return `
-                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-2.5" style="border-left:6px solid ${st.bar}">
+                <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-gray-100 space-y-2.5" style="border-left:6px solid ${st.bar}!important">
                     <!-- Row 1: Full Product Name, Details & Status / Delete -->
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0 flex-1">
@@ -5332,7 +5333,7 @@ const paidNow = () => Math.min(paid ?? (method() === 'credit' ? sum() - dueFromA
     const W = 420, c = document.createElement('canvas'), x = c.getContext('2d');
     c.width = W * 3; c.height = 3000 * 3; x.scale(3, 3);
     const font = (s, w = 400) => x.font = `${w} ${s}px "Noto Sans Malayalam", system-ui, sans-serif`;
-    const text = (v, px, y, col = '#17231f', al = 'left') => { x.fillStyle = col; x.textAlign = al; x.fillText(v, px, y); };
+    const text = (v, px, y, col = '#17231f', al = 'left') => { x.fillStyle = col; x.textAlign = al; x.fillText(window.tr ? tr(v) : v, px, y); };
     const wrap = (v, max) => {
       const out = ['']; 
       for (const ch of new Intl.Segmenter().segment(String(v))) {
@@ -5429,7 +5430,7 @@ const out = document.createElement('canvas'); out.width = W * 3; out.height = y 
     const k = JSON.stringify([state.currentBill, cust(), method()]);
     if (k !== key) { key = k; paid = null; }
     const saved = state.transactions.find(z => z.id === viewId);
-    if (saved) paid = saved.paid ?? null;
+    paid = saved ? saved.paid ?? null : ($('pos-paid')?.value ? Number($('pos-paid').value) : null);
     $('bill-paid').value = paid ?? '';
     draw();
   };
@@ -5489,7 +5490,8 @@ const out = document.createElement('canvas'); out.width = W * 3; out.height = y 
     rem: () => inp('a', 'എന്ത് ഓർമ്മിപ്പിക്കണം?') + inp('date', '', 'date') + [['ഇന്ന്', 0], ['നാളെ', 1], ['7 ദിവസം', 7]].map(([l, n]) => `<button data-a="day" data-v="${n}">${l}</button>`).join('') + add + [...T().rem].sort((a, b) => a.date.localeCompare(b.date)).map(r => `<div class="r"><span style="${r.date <= today() ? 'color:#fca5a5' : ''}">${h(r.a)}<br><small>${h(r.date)}</small></span>${del('rem', r.id)}</div>`).join(''),
     patta: () => `<p style="font-weight:700">ആകെ കിട്ടാനുള്ളത്: ${formatCurrency((state.customers || []).reduce((n, c) => n + Math.max(0, Number(c.balance) || 0), 0))}</p><input data-q placeholder="🔍 പേര് തിരയുക">` + ((state.customers || []).filter(c => c.balance > 0).map(c => {
       const p = String(c.phone || '').replace(/\D/g, '');
-      const msg = `${c.name}, ${localStorage.getItem('enteKadaShopName') || t('appName')}-ൽ ${formatCurrency(c.balance)} ബാക്കി ഉണ്ട്. സൗകര്യം പോലെ അടയ്ക്കുമല്ലോ.`;
+      const ml = `${c.name}, ${localStorage.getItem('enteKadaShopName') || t('appName')}-ൽ ${formatCurrency(c.balance)} ബാക്കി ഉണ്ട്. സൗകര്യം പോലെ അടയ്ക്കുമല്ലോ.`;
+      const msg = state.lang === 'ml' ? ml : `${c.name}, you have a balance of ${formatCurrency(c.balance)} at ${localStorage.getItem('enteKadaShopName') || t('appName')}. Please pay when convenient.`;
       return `<div class="r"><span>${h(c.name)}<br><small>${formatCurrency(c.balance)}</small></span><a target="_blank" href="https://wa.me/${/[1-9]/.test(p) ? waNumber(p) : ''}?text=${encodeURIComponent(msg)}"><i class="fa-brands fa-whatsapp"></i> Remind</a></div>`;
     }).join('') || '<p>ബാക്കി ആർക്കും ഇല്ല.</p>'),
     sup: () => `<p style="font-weight:700">ആകെ കൊടുക്കാനുള്ളത്: ${formatCurrency(T().sup.reduce((n, x) => n + Math.max(0, x.n), 0))}</p>` + inp('a', 'Supplier പേര്') + inp('n', 'തുക ₹', 'number') + '<button data-a="add" class="on">+ വാങ്ങി (കടം)</button><button data-a="pay">− കൊടുത്തു</button>' + T().sup.map(s => `<div class="r"><span>${h(s.a)}</span><b>${formatCurrency(s.n)}</b>${del('sup', s.id)}</div>`).join(''),
@@ -5543,7 +5545,7 @@ const out = document.createElement('canvas'); out.width = W * 3; out.height = y 
     render();
   };
   render();
-  if (due()) setTimeout(() => showToast(`${due()} reminder / expiry alert ഉണ്ട്`), 1500);
+  
 })();
 </script>
 <style>
@@ -5913,14 +5915,7 @@ window.addEventListener('load', () => {
     return out;
   };
   const soundButton = () => { const b = button('', () => { localStorage.setItem('enteKadaSound', soundOn() ? 'off' : 'on'); b.textContent = soundOn() ? '🔔 Sound ON' : '🔕 Sound OFF'; beep(); }); b.textContent = soundOn() ? '🔔 Sound ON' : '🔕 Sound OFF'; return b; };
-  const showAlerts = () => {
-    document.getElementById('alert-box')?.remove();
-    const list = alerts(); if (!list.length) return;
-    const box = el('div', '', 'position:fixed;left:10px;right:10px;top:10px;z-index:90;max-width:420px;margin:auto;max-height:60vh;overflow:auto;background:#fff;color:#111;border-radius:16px;padding:12px;box-shadow:0 8px 24px #0007');
-    box.id = 'alert-box';
-    box.append(el('b', 'ഓർമ്മപ്പെടുത്തൽ / Alerts'), ...list.map(([text, color]) => el('div', text, `color:${color};font-size:13px;padding:6px 0;border-bottom:1px solid #eee`)), soundButton(), button('✕ Close', () => box.remove()));
-    document.body.append(box);
-  };
+  const showAlerts = () => window.showNotify?.();
   const save = (name, text) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' })); a.download = name; document.body.append(a); a.click(); a.remove(); };
   const extra = () => {
     if (!d.firstChild || d.querySelector('#tk-extra')) return;
@@ -5931,7 +5926,7 @@ window.addEventListener('load', () => {
       const view = el('div');
       x.append(button('👁 എല്ലാം കാണുക', () => view.replaceChildren(...t.notes.map(n => row(n.a)))), button('⬇ Download', () => save('notes.txt', t.notes.map(n => n.a).join('\n\n'))), view);
     }
-    if (title === 'Reminder') x.append(soundButton(), button('Alerts കാണുക', () => { d.close(); showAlerts(); beep(); }));
+    if (title === 'Reminder') x.append(soundButton(), button('Alerts കാണുക', () => { d.close(); showAlerts(); }));
     if (title === 'Supplier') x.append(el('b', 'കൊടുത്തതും വാങ്ങിയതും'), ...t.suplog.map(s => row(`${s.date} · ${s.a} · ${s.paid ? 'കൊടുത്തു' : 'ബാക്കി ചേർത്തു'} ${formatCurrency(s.n)}`, s.paid ? '#22c55e' : '#f59e0b')));
     if (title === 'Expiry') x.append(el('b', 'Status'), ...[...t.exp].sort((a, b) => a.date.localeCompare(b.date)).map(e => { const n = days(e.date); return row(`${e.a} · ${e.date} · ${n < 0 ? 'EXPIRED' : n + ' ദിവസം ബാക്കി'}`, n < 0 ? '#ef4444' : n <= 7 ? '#f59e0b' : '#22c55e'); }));
     d.append(x);
@@ -5949,12 +5944,243 @@ window.addEventListener('load', () => {
       if (name && n > 0) { T().suplog.unshift({ a: name, n, paid: a === 'pay', date: new Date().toLocaleDateString('en-IN') }); T().suplog.length = Math.min(T().suplog.length, 100); }
     }
   }, true);
-  showAlerts();
   // browsers allow sound only after a touch
   addEventListener('pointerdown', () => { if (document.getElementById('alert-box')) beep(); }, { once: true });
   let seen = JSON.stringify(alerts());
-  setInterval(() => { const now = JSON.stringify(alerts().filter(a => /^[⏰⚠⛔]/.test(a[0]))); if (now !== seen && now !== '[]') { showAlerts(); beep(); } seen = now; }, 60000);
+  setInterval(() => { const now = JSON.stringify(alerts().filter(a => /^[⏰⚠⛔]/.test(a[0]))); if (now !== seen && now !== '[]') { showAlerts(); } seen = now; }, 60000);
   seen = JSON.stringify(alerts().filter(a => /^[⏰⚠⛔]/.test(a[0])));
+})();
+</script>
+<style>
+#tk .sv{display:flex;margin-bottom:8px}#tk .sv button{flex:1}
+#tk.has-sv:not(.saved) #tk-extra,#tk.has-sv:not(.saved) .r,#tk.has-sv:not(.saved) [data-q]{display:none!important}
+#tk.has-sv.saved :is(input:not([data-q]),textarea,[data-a="add"],[data-a="pay"],[data-a="day"]){display:none!important}
+#nt{position:fixed;right:10px;bottom:84px;z-index:95;width:min(300px,calc(100vw - 20px));background:#151a2c;color:#eef;border:1px solid #3a4268;border-radius:18px;padding:12px;box-shadow:0 10px 30px #0008;transform:translateY(160%);visibility:hidden;transition:transform .45s ease,visibility .45s}
+#nt.on{transform:none;visibility:visible}
+#nt header{display:flex;align-items:center;gap:6px}#nt header b{flex:1}
+#nt header button{width:32px;height:32px;border-radius:50%;background:#2a3150}
+#nt .l{display:block;width:100%;text-align:left;padding:8px 2px;border-top:1px solid #2a3150;font-size:13px}
+@media (prefers-reduced-motion:reduce){#nt{transition:none}}
+</style>
+<div id="nt" role="status"><header><b>🔔 ഓർമ്മപ്പെടുത്തൽ</b><button type="button" id="nt-s" aria-label="Sound on/off"></button><button type="button" id="nt-x" aria-label="Close">✕</button></header><div id="nt-b"></div></div>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), d = $('tk');
+  /* സേവ് ചെയ്തവ: വേറെ view */
+  const lists = ['Notepad', 'Reminder', 'Supplier', 'Expiry'];
+  new MutationObserver(() => {
+    const h = d.querySelector('h3'); if (!h || d.querySelector('.sv')) return;
+    const has = lists.includes(h.textContent);
+    d.classList.toggle('has-sv', has);
+    if (d.dataset.tool !== h.textContent) { d.dataset.tool = h.textContent; d.classList.remove('saved'); }
+    if (!has) return;
+    const bar = document.createElement('div'); bar.className = 'sv';
+    bar.innerHTML = `<button type="button" data-s="0">＋ പുതിയത്</button><button type="button" data-s="1">📂 സേവ് ചെയ്തവ (${d.querySelectorAll('.r').length})</button>`;
+    const mark = () => bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.s === '1') === d.classList.contains('saved')));
+    bar.onclick = e => { const b = e.target.closest('[data-s]'); if (b) { d.classList.toggle('saved', b.dataset.s === '1'); mark(); } };
+    mark(); h.after(bar);
+  }).observe(d, { childList: true });
+
+  /* notification */
+  const EVERY = 10 * 60e3, STAY = 15e3;
+  const sound = () => localStorage.getItem('enteKadaSound') !== 'off';
+  let ac, timer, waiting = false;
+  const beep = () => {
+    if (!sound()) return;
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    if (ac.state !== 'running') { waiting = true; return; }
+    [880, 1175].forEach((f, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + i * .16;
+      o.frequency.value = f; g.gain.setValueAtTime(.15, at); g.gain.exponentialRampToValueAtTime(.001, at + .15);
+      o.connect(g).connect(ac.destination); o.start(at); o.stop(at + .16);
+    });
+  };
+  addEventListener('pointerdown', () => { if (waiting && $('nt').classList.contains('on')) { waiting = false; ac.resume().then(beep); } });
+  const lines = () => {
+    const T = state.tools || {}, day = n => new Date(Date.now() + n * 864e5).toLocaleDateString('en-CA'), out = [];
+    const rem = (T.rem || []).filter(r => r.date <= day(0));
+    if (rem.length) out.push(['rem', `⏰ ${rem[0].a}${rem.length > 1 ? ` (+${rem.length - 1})` : ''}`]);
+    const exp = (T.exp || []).filter(e => e.date <= day(7));
+    if (exp.length) out.push(['exp', `⌛ Expiry അടുത്തത്: ${exp.length} സാധനം`]);
+    const due = (state.customers || []).reduce((n, c) => n + Math.max(0, Number(c.balance) || 0), 0);
+    if (due > 0) out.push(['patta', `💰 പറ്റ് കിട്ടാനുള്ളത്: ${formatCurrency(due)}`]);
+    const sup = (T.sup || []).reduce((n, x) => n + Math.max(0, x.n), 0);
+    if (sup > 0) out.push(['sup', `🚚 Supplier-ന് കൊടുക്കാൻ: ${formatCurrency(sup)}`]);
+    if ((T.notes || []).length) out.push(['notes', `📝 Notes: ${T.notes.length}`]);
+    return out;
+  };
+  const hide = () => { $('nt').classList.remove('on'); clearTimeout(timer); waiting = false; };
+  const show = () => {
+    const list = lines();
+    if (!list.length || document.hidden || document.querySelector('dialog[open],[id^="modal-"]:not(.hidden)')) return;
+    $('nt-b').replaceChildren(...list.map(([k, text]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'l'; b.textContent = text;
+      b.onclick = () => { hide(); openTool(k); setTimeout(() => d.querySelector('.sv [data-s="1"]')?.click()); };
+      return b;
+    }));
+    $('nt').classList.add('on'); beep();
+    clearTimeout(timer); timer = setTimeout(hide, STAY);
+  };
+  const icon = () => $('nt-s').textContent = sound() ? '🔊' : '🔇';
+  $('nt-s').onclick = () => { localStorage.setItem('enteKadaSound', sound() ? 'off' : 'on'); waiting = false; icon(); beep(); };
+  $('nt-x').onclick = hide;
+  icon(); window.showNotify = show; setTimeout(show, 1500); setInterval(show, EVERY);
+})();
+</script>
+<script>
+/* എന്റെ ഭാഗങ്ങളിലെ Malayalam, English mode-ൽ English ആക്കുന്നു */
+(() => {
+  const map = Object.entries({
+    'ആകെ തുക (Grand Total)': 'Grand Total', 'പറ്റ് (Credit)': 'Pattu (Credit)', 'അടച്ചത്': 'Paid', 'ബാക്കി (Due)': 'Balance Due', 'നന്ദി! Thank you!': 'Thank you!', 'വീണ്ടും വരിക · Visit again': 'Visit again', 'വീണ്ടും വരിക. Visit again.': 'Visit again.',
+    'അടച്ച തുക ₹': 'Paid amount ₹', 'Logo save ആയില്ല': 'Logo not saved', 'Icon save ആയില്ല': 'Icon not saved', 'Popup allow ചെയ്യൂ': 'Please allow popups', 'ചേർക്കുക': 'Add', 'കിട്ടിയ തുക ₹ (ബിൽ തുക മുകളിൽ)': 'Cash received ₹ (bill amount above)',
+    '🔍 Note തിരയുക': '🔍 Search notes', 'പുതിയ note': 'New note', 'എന്ത് ഓർമ്മിപ്പിക്കണം?': 'What should I remind you?', 'ഇന്ന് തീരും': 'expires today', 'ഇന്ന്': 'Today', 'നാളെ': 'Tomorrow', '7 ദിവസം': '7 days', '🔍 പേര് തിരയുക': '🔍 Search name',
+    'ആകെ കിട്ടാനുള്ളത്': 'Total to collect', 'ആകെ കൊടുക്കാനുള്ളത്': 'Total to pay', 'ബാക്കി ആർക്കും ഇല്ല.': 'No one has a balance.', 'Supplier പേര്': 'Supplier name', 'തുക ₹': 'Amount ₹', '+ വാങ്ങി (കടം)': '+ Bought (credit)', '− കൊടുത്തു': '− Paid', 'സാധനം': 'Item', 'തീർന്നു': 'Expired', 'ദിവസം ബാക്കി': 'days left',
+    'Bill-ൽ QR വരാൻ നിങ്ങളുടെ UPI ID:': 'Your UPI ID, for the QR on bills:', 'ആദ്യം ബിൽ തുക അടിക്കൂ (= അമർത്തുക)': 'Enter the bill amount first (press =)', 'ബാക്കി കൊടുക്കാൻ': 'Change to give', 'ഇനി കിട്ടാനുള്ളത്': 'Still to collect', 'കണക്ക് ശരിയല്ല': 'Invalid calculation', 'പേര് / വിവരം വേണം': 'Name / details needed', 'തുക വേണം': 'Amount needed', 'Date വേണം': 'Date needed', 'Save ചെയ്തു': 'Saved',
+    'ഇപ്പോഴുള്ള data-ക്ക് പകരം ഈ backup വരും. തുടരട്ടെ?': 'This backup will replace your current data. Continue?', 'തെറ്റായ backup ഫയൽ ആണ്.': 'Invalid backup file.',
+    'ഈ app കടയുടെ കണക്ക് സൂക്ഷിക്കാനുള്ള സഹായി മാത്രമാണ്.': 'This app is only a helper for keeping shop accounts.', 'Data നിങ്ങളുടെ phone/browser-ൽ ആണ്. Backup എടുക്കേണ്ടത് നിങ്ങളുടെ ഉത്തരവാദിത്തമാണ്.': 'Your data stays on your phone/browser. Taking backups is your responsibility.', 'Bill, തുക, UPI ID എന്നിവ ശരിയാണോ എന്ന് ഉപയോഗിക്കുന്നവർ പരിശോധിക്കണം.': 'Users must check that bills, amounts and UPI ID are correct.', 'App-ൽ മാറ്റങ്ങൾ വരുമ്പോൾ ഈ terms പുതുക്കിയേക്കാം.': 'These terms may be updated when the app changes.',
+    'PDF load ആയില്ല. Internet നോക്കൂ.': 'PDF did not load. Check internet.', 'PDF download ആയി. WhatsApp-ൽ attach ചെയ്ത് അയക്കൂ.': 'PDF downloaded. Attach it in WhatsApp to send.', 'കടയുടെ പേര് / Shop name': 'Shop name', 'പുതിയ entry വന്നതിനാൽ undo പറ്റില്ല': 'Cannot undo after a new entry',
+    'History മായ്ക്കുക': 'Clear history', '👁 എല്ലാം കാണുക': '👁 View all', 'Alerts കാണുക': 'View alerts', 'കൊടുത്തതും വാങ്ങിയതും': 'Paid and bought', 'ബാക്കി ചേർത്തു': 'added to balance', 'കൊടുത്തു': 'paid', 'ഓർമ്മപ്പെടുത്തൽ': 'Reminders', 'പുതിയത്': 'New', 'സേവ് ചെയ്തവ': 'Saved', 'Expiry അടുത്തത്': 'Expiring soon', 'പറ്റ് കിട്ടാനുള്ളത്': 'Pattu to collect', 'Supplier-ന് കൊടുക്കാൻ': 'To pay suppliers', 'പറ്റ്': 'Pattu'
+  }).sort((a, b) => b[0].length - a[0].length);
+  window.tr = v => state.lang === 'ml' ? v : map.reduce((s, [ml, en]) => s.split(ml).join(en), String(v));
+
+  const roots = () => ['tk', 'nt', 'tool-sheet', 'modal-more-menu', 'modal-more-info', 'modal-bill-preview', 'pos-root'].map(id => document.getElementById(id)).filter(Boolean);
+  const put = (obj, key, store) => {
+    const now = obj[key];
+    if (obj[store] === undefined || (now !== obj[store] && now !== obj[store + 'en'])) obj[store] = now;
+    const next = tr(obj[store]); obj[store + 'en'] = next;
+    if (now !== next) obj[key] = next;
+  };
+  const apply = () => roots().forEach(root => {
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const p = n.parentElement;
+      /* user എഴുതിയത് മാറ്റരുത് */
+      if (p.closest('.r > span') && p.tagName !== 'SMALL') continue;
+      if (p.closest('#nt .l') && n.nodeValue.startsWith('⏰')) continue;
+      put(n, 'nodeValue', '_ml');
+    }
+    root.querySelectorAll('[placeholder]').forEach(el => put(el, 'placeholder', '_ph'));
+  });
+  roots().forEach(r => new MutationObserver(apply).observe(r, { childList: true, subtree: true }));
+  const toast = showToast; showToast = (m, ...a) => toast(tr(m), ...a);
+  const ask = window.confirm.bind(window); window.confirm = m => ask(tr(m));
+  const text = buildCurrentBillText; buildCurrentBillText = () => tr(text());
+  const lang = toggleLanguage; toggleLanguage = () => { lang(); apply(); };
+  apply();
+})();
+</script>
+<script>
+/* stock status = എണ്ണം: 0 ചുവപ്പ്, alert വരെ ഓറഞ്ച്, അതിൽ കൂടുതൽ പച്ച */
+(() => {
+  const sync = () => state.stock.forEach(i => {
+    const q = parseFloat(i.qty) || 0;
+    i.status = q <= 0 ? 'out' : q <= (parseFloat(i.lowStockAlert) || 0) ? 'low' : 'in';
+  });
+  const render = renderStock;
+  renderStock = (...a) => { sync(); return render(...a); };
+  toggleStockStatus = () => showToast(state.lang === 'ml' ? 'QTY മാറ്റിയാൽ status തനിയെ മാറും' : 'Change the QTY to update the status');
+  sync(); saveState(); renderAll();
+})();
+</script>
+<script>
+/* കണക്ക്: ഭാഗിക payment, പറ്റ് Cash/UPI, പണം കടം */
+(() => {
+  const $ = id => document.getElementById(id);
+  const tx2 = (en, ml) => state.lang === 'ml' ? ml : en;
+  const day = () => new Date().toISOString().split('T')[0];
+
+  const addPaid = () => {
+    const modes = $('pos-modes');
+    if (!modes || $('pos-paid')) return;
+    const i = document.createElement('input');
+    i.id = 'pos-paid'; i.type = 'number'; i.min = 0; i.inputMode = 'decimal';
+    i.className = 'w-full px-3 py-2 rounded-xl border border-gray-200 text-sm';
+    i.placeholder = tx2('Paid ₹ (leave empty if fully paid)', 'അടച്ച തുക ₹ (മുഴുവനും ആണെങ്കിൽ ഒഴിച്ചിടൂ)');
+    modes.after(i);
+  };
+  new MutationObserver(addPaid).observe($('pos-root'), { childList: true, subtree: true });
+  addPaid();
+
+  const save = posSave;
+  posSave = method => {
+    const items = cartItems(), total = items.reduce((s, i) => s + i.qty * i.price, 0);
+    const raw = $('pos-paid')?.value ?? '', paid = Number(raw);
+    const part = method !== 'credit' && items.length && raw !== '' && paid >= 0 && paid < total;
+    const name = ($('pos-name')?.value || '').replace(/[<>"'`&]/g, '').trim();
+    const phone = ($('pos-phone')?.value || '').replace(/[<>"'`&]/g, '').trim();
+    if (part && !name) {
+      $('pos-custbox')?.classList.remove('hidden');
+      return showToast(tx2('Enter the customer name for the balance', 'ബാക്കി പറ്റിൽ ചേർക്കാൻ customer പേര് കൊടുക്കൂ'));
+    }
+    const n = state.transactions.length;
+    save(method);
+    if (state.transactions.length <= n) return;
+    if ($('pos-paid')) $('pos-paid').value = '';
+    if (!part) return;
+    const t = state.transactions.at(-1), due = +(total - paid).toFixed(2);
+    let c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
+    if (!c) { c = { id: Date.now(), name, phone: phone || '0000000000', balance: 0, history: [] }; state.customers.unshift(c); }
+    c.balance = Number(c.balance || 0) + due; c.lastDate = day();
+    (c.history = c.history || []).unshift({ date: day(), type: 'credit', amount: due, note: 'ബിൽ ബാക്കി' });
+    Object.assign(t, { billTotal: total, paid, amount: paid, due, custId: c.id });
+    saveState(); renderAll();
+  };
+
+  const note = $('patta-modal-note'), form = note.closest('form');
+  form.querySelector('button[type="submit"]').insertAdjacentHTML('beforebegin', '<select id="patta-via" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-gray-800 bg-white"></select>');
+  let shown = '';
+  const options = () => {
+    const type = document.querySelector('input[name="pattaTxType"]:checked')?.value || 'credit', key = type + state.lang;
+    if (key === shown) return;
+    shown = key;
+    const list = type === 'payment'
+      ? [['cash', tx2('Received in Cash', 'Cash ആയി കിട്ടി')], ['upi', tx2('Received by UPI', 'UPI ആയി കിട്ടി')]]
+      : [['old', tx2('Old balance / goods (no cash given)', 'പഴയ ബാക്കി (പണം കൊടുത്തിട്ടില്ല)')], ['lent', tx2('Cash lent from the drawer', 'പണം കടം കൊടുത്തു (cash-ൽ നിന്ന്)')]];
+    $('patta-via').replaceChildren(...list.map(([v, l]) => new Option(l, v)));
+  };
+  setInterval(() => { if (!form.closest('[id^="modal-"]').classList.contains('hidden')) options(); }, 250);
+  const update = handlePattaUpdate;
+  handlePattaUpdate = e => {
+    options();
+    const c = state.customers.find(x => x.id === Number($('patta-modal-id').value)), n = c?.history?.length || 0, via = $('patta-via').value;
+    update(e);
+    if (!c || (c.history?.length || 0) <= n) return;
+    const h = c.history[0];
+    if (h.type === 'payment') h.method = via; else if (via === 'lent') h.lent = true;
+    saveState(); renderAll();
+  };
+
+  const totals = getShiftClosingTotals;
+  getShiftClosingTotals = () => {
+    const r = totals();
+    state.customers.forEach(c => (c.history || []).forEach(h => {
+      if (h.date !== r.today) return;
+      if (h.method === 'void') { r.pattaCollected -= Number(h.amount) || 0; return; }
+      const a = Number(h.amount) || 0;
+      if (h.type === 'payment' && h.method === 'upi') { r.pattaCollected -= a; r.upi += a; }
+      if (h.lent) r.expenses += a;
+    }));
+    r.closingCash = r.opening + r.cashSales + r.pattaCollected - r.expenses;
+    return r;
+  };
+
+  /* bill delete ചെയ്താൽ അതിന്റെ ബാക്കിയും പറ്റിൽ നിന്ന് കുറയും */
+  Object.getOwnPropertyNames(window).filter(n => /^delete(Tx|Transaction)/.test(n)).forEach(n => {
+    const del = window[n];
+    window[n] = (id, ...a) => {
+      const t = state.transactions.find(x => x.id === id), out = del(id, ...a);
+      if (!t || state.transactions.some(x => x.id === id)) return out;
+      const due = t.due ?? (t.method === 'credit' ? t.amount : 0);
+      const c = state.customers.find(x => x.id === t.custId) || state.customers.find(x => t.customerName && x.name.toLowerCase() === t.customerName.toLowerCase());
+      if (due > 0 && c) {
+        c.balance = Math.max(0, c.balance - due);
+        (c.history = c.history || []).unshift({ date: day(), type: 'payment', amount: due, note: 'ബിൽ delete ചെയ്തു', method: 'void' });
+        saveState(); renderAll();
+      }
+      return out;
+    };
+  });
 })();
 </script>
 </body>
