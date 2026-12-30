@@ -1,4 +1,4 @@
-const CACHE='entekada-v44';
+const CACHE='entekada-v53';
 const LOCAL=['./','index.html','manifest.json','icon-192.png','icon-512.png','maskable-512.png','privacy.html'];
 const CDN=['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js','https://cdn.tailwindcss.com','https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(async c=>{

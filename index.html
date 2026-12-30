@@ -180,7 +180,7 @@
 body.dark-mode{background:#0b0e1a!important}
 body.dark-mode aside,body.dark-mode nav,body.dark-mode .bg-white{background-color:#151a2c!important;border-color:#2a3150!important}
 body.dark-mode header{background:#151a2c!important;border-color:#2a3150!important}
-#view-home>.grid:first-child>div:last-child{grid-column:1/-1;order:-1;background:linear-gradient(135deg,#2e1065,#4f46e5 60%,#7c3aed)!important}
+#view-home>.grid:first-child>div:nth-child(4){grid-column:1/-1;order:-1;background:linear-gradient(135deg,#2e1065,#4f46e5 60%,#7c3aed)!important}
 #dash-net{font-size:2.6rem;line-height:1.2}
 #dash-cash,#dash-upi,#dash-expense{font-size:1.75rem}
 /* varavu eppozhum pacha */
@@ -274,6 +274,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
 @media (prefers-reduced-motion:reduce){:is(#modal-more-info,#modal-ai-settings,#modal-subscription)>div,#tk{animation:none!important}}
 </style>
 <style>#bill-paid{display:none!important}</style>
+<style>#profit-card{min-width:0;overflow-wrap:anywhere}#profit-card input{min-width:0}</style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
 <style>
@@ -1230,7 +1231,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <input type="number" id="stock-qty-input" min="0" step="any" placeholder="Qty" class="px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">
-                    <input type="number" id="stock-selling-input" min="0" step="any" placeholder="വില ₹" class="px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">
+                    <label class="block text-[11px] font-semibold text-gray-500">വാങ്ങിയ വില ₹ (Buy)<input type="number" id="stock-buy-input" min="0" step="any" placeholder="₹" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold"></label><label class="block text-[11px] font-semibold text-gray-500">വിൽക്കുന്ന വില ₹ (Sell)<input type="number" id="stock-selling-input" min="0" step="any" placeholder="₹" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold"></label>
                     <input type="number" id="stock-alert-input" min="0" step="any" value="5" placeholder="Alert" class="px-3 py-2.5 rounded-xl border border-gray-200 text-sm font-bold">
                 </div>
                 <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm">സേവ് ചെയ്യുക</button>
@@ -1606,7 +1607,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 cashSale: 'Cash Sale',
                 upiSale: 'UPI Sale',
                 totalExpense: 'Total Expense',
-                netBalance: 'Net Balance / Profit',
+                netBalance: 'Net Balance',
                 quickActions: 'Quick Entry',
                 addSaleExp: 'Sale / Expense',
                 addPatta: 'Pattu',
@@ -2456,7 +2457,9 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
 
         function renderDashboard() {
             let cash = 0, upi = 0, expense = 0;
+            const todayStr = new Date().toLocaleDateString('en-CA');
             state.transactions.forEach(tx => {
+                if ((tx.date || new Date(tx.id).toLocaleDateString('en-CA')) !== todayStr || tx.method === 'credit' && tx.type === 'income') return;
                 if (tx.type === 'income') {
                     if (tx.method === 'upi') upi += Number(tx.amount);
                     else cash += Number(tx.amount);
@@ -2789,9 +2792,7 @@ function renderStock() {
                                 <button type="button" onclick="adjustStockQty(${item.id}, 1)" class="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-emerald-100 hover:text-emerald-700 font-bold transition" title="Increase Stock">+</button>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-semibold text-gray-400 uppercase">Price ₹</span>
-                            <input type="number" min="0" step="any" value="${item.sellingPrice || ''}" placeholder="₹" onchange="setStockPriceDirect(${item.id}, this.value)" class="w-20 h-8 px-2 text-center text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500" title="Fixed Selling Price ₹">
+                        <div class="flex items-end gap-1.5"><label class="text-[10px] font-semibold text-gray-400 text-center">${state.lang === 'ml' ? 'വാങ്ങിയത് ₹' : 'Buy ₹'}<input type="number" min="0" step="any" value="${item.purchasePrice || ''}" placeholder="₹" onchange="setStockBuyPrice(${item.id}, this.value)" class="block w-16 h-8 px-1 text-center text-xs font-bold text-gray-700 bg-gray-50 border border-gray-200 rounded-xl"></label><label class="text-[10px] font-semibold text-gray-400 text-center">${state.lang === 'ml' ? 'വിൽക്കുന്നത് ₹' : 'Sell ₹'}<input type="number" min="0" step="any" value="${item.sellingPrice || ''}" placeholder="₹" onchange="setStockPriceDirect(${item.id}, this.value)" class="block w-16 h-8 px-2 text-center text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500" title="Fixed Selling Price ₹"></label>
                         </div>
                     </div>
                 </div>`;
@@ -2911,6 +2912,13 @@ function renderStock() {
         }
 
         function deleteTx(id) {
+            const gone = state.transactions.find(item => item.id === id);
+            (gone?.deducted || gone?.items || []).forEach(sold => {
+                const st = state.stock.find(x => (x.name || '').trim().toLowerCase() === (sold.name || '').trim().toLowerCase());
+                if (!st) return;
+                st.qty = Number(((parseFloat(st.qty) || 0) + (parseFloat(sold.qty) || 0)).toFixed(2));
+                st.status = st.qty <= 0 ? 'out' : st.qty <= (parseFloat(st.lowStockAlert) || 0) ? 'low' : 'in';
+            });
             state.transactions = state.transactions.filter(item => item.id !== id);
             saveState();
             renderAll();
@@ -2981,6 +2989,7 @@ function renderStock() {
             if (!name) return;
             const category = document.getElementById('stock-category-input')?.value || 'Grocery';
             const sellingPrice = parseFloat(document.getElementById('stock-selling-input')?.value) || 0;
+            const purchasePrice = parseFloat(document.getElementById('stock-buy-input')?.value) || 0;
             const unit = document.getElementById('stock-unit-input').value || 'pcs';
             const qty = parseFloat(document.getElementById('stock-qty-input').value) || 0;
             const lowStockAlert = parseFloat(document.getElementById('stock-alert-input').value) || 0;
@@ -2996,13 +3005,14 @@ function renderStock() {
                 existing.unit = unit;
                 existing.category = category;
                 if (sellingPrice > 0) existing.sellingPrice = sellingPrice;
+                if (purchasePrice > 0) existing.purchasePrice = purchasePrice;
                 existing.status = existing.qty <= 0 ? 'out' : (existing.qty <= lowStockAlert ? 'low' : 'in');
             } else {
                 state.stock.unshift({
                     id: Date.now(),
                     name,
                     category,
-                    purchasePrice: 0,
+                    purchasePrice,
                     sellingPrice,
                     unit,
                     qty,
@@ -3371,7 +3381,7 @@ function renderStock() {
             if (reportPeriod === 'day') d.setDate(d.getDate() + delta);
             else if (reportPeriod === 'month') d.setMonth(d.getMonth() + delta);
             else if (reportPeriod === 'year') d.setFullYear(d.getFullYear() + delta);
-            reportDateStr = d.toISOString().split('T')[0];
+            reportDateStr = d.toLocaleDateString('en-CA');
             renderReportContent();
         }
 
@@ -3462,7 +3472,7 @@ function renderStock() {
                 for (let i = 6; i >= 0; i--) {
                     const dt = new Date(endDt);
                     dt.setDate(endDt.getDate() - i);
-                    const iso = dt.toISOString().split('T')[0];
+                    const iso = dt.toLocaleDateString('en-CA');
                     const dParts = iso.split('-');
                     let dSales = 0, dExp = 0;
                     state.transactions.forEach(tx => {
@@ -4546,7 +4556,7 @@ function renderStock() {
             if (/(ലാഭം|കണക്ക്|സമ്മറി|summary|profit|net balance|balance|today report|ഇന്നത്തെ വിവരം)/.test(q) && amount === 0) {
                 let cash = 0, upi = 0, exp = 0;
                 state.transactions.forEach(tx => {
-                    if (tx.type === 'income') { if (tx.method === 'upi') upi += Number(tx.amount); else cash += Number(tx.amount); }
+                    if (tx.type === 'income') { if (tx.method === 'upi') upi += Number(tx.amount); else if (tx.method !== 'credit') cash += Number(tx.amount); }
                     else exp += Number(tx.amount);
                 });
                 const net = (cash + upi) - exp;
@@ -4560,7 +4570,7 @@ function renderStock() {
             if (/(വിൽപന|സെയിൽസ്|sales|income|വരവ്)/.test(q) && amount === 0) {
                 let cash = 0, upi = 0;
                 state.transactions.forEach(tx => {
-                    if (tx.type === 'income') { if (tx.method === 'upi') upi += Number(tx.amount); else cash += Number(tx.amount); }
+                    if (tx.type === 'income') { if (tx.method === 'upi') upi += Number(tx.amount); else if (tx.method !== 'credit') cash += Number(tx.amount); }
                 });
                 return {
                     reply: `ഇന്നത്തെ ആകെ വിൽപന **${formatCurrency(cash + upi)}** ആണ് (ക്യാഷ്: ${formatCurrency(cash)}, UPI: ${formatCurrency(upi)}).`,
@@ -5207,7 +5217,7 @@ function posSave(method) {
   if (cust) { cust.lastDate = today(); if (note) { cust.note = note; if (cust.history?.[0]) cust.history[0].note += ' · ' + note; } }
   leoUndo = before;
   ['pos-amount','pos-desc','pos-name','pos-phone','pos-open','pos-note','bill-cust-name','bill-cust-phone'].forEach(id => $p(id).value = '');
-  const lastId = items.length && method !== 'credit' ? state.transactions.at(-1)?.id : null;
+  const lastId = items.length ? state.transactions.at(-1)?.id : null;
   $p('pos-namelist').replaceChildren(); $p('pos-suggest').replaceChildren(); posMode('cash'); $p('pos-custbox').classList.add('hidden'); ['pos-item','pos-price'].forEach(id => $p(id).value = ''); $p('pos-qty').value = 1; lineTotal();
   $p('pos-print').classList.toggle('hidden', !lastId); $p('pos-print').onclick = () => makeBillFromTx(lastId);
   saveState(); renderAll(); showToast(_t('savedToast'));
@@ -5261,7 +5271,7 @@ recordBillAsSale = () => {
   const summary = state.currentBill.map(i => `${i.name} ${i.qty} × ₹${i.price}`).join(', ');
   _recordBill();
   if (!credit || state.transactions.length === count) return;
-  state.transactions.splice(count);
+  
   const c = state.customers.find(x => x.name.toLowerCase() === name.toLowerCase());
   if (c?.history?.[0]) Object.assign(c.history[0], { note: summary, items });
   saveState(); renderAll();
@@ -6293,5 +6303,376 @@ dialog[open], [id^="modal-"]:not(.hidden) > * { box-shadow: 0 0 0 1px rgba(167,1
 })();
 </script>
 <script>addEventListener('load', () => { const go = switchTab; switchTab = id => { if (id !== activeTab) stockKeep.clear(); return go(id); }; });</script>
+<script>
+/* stock-ൽ ഉള്ളതിനേക്കാൾ കൂടുതൽ വിൽക്കുമ്പോൾ ചോദിക്കും */
+(() => {
+  const key = n => (n || '').trim().toLowerCase();
+  const stockOf = n => state.stock.find(x => key(x.name) === key(n));
+  let checked = false;
+  const okToSell = () => {
+    const need = {};
+    state.currentBill.forEach(i => need[key(i.name)] = (need[key(i.name)] || 0) + Number(i.qty));
+    const short = Object.keys(need).map(n => [stockOf(n), need[n]]).filter(([st, q]) => st && q > (parseFloat(st.qty) || 0));
+    if (!short.length) return true;
+    const list = short.map(([st, q]) => `${st.name}: stock ${parseFloat(st.qty) || 0}, bill ${q}`).join('\n');
+    return confirm((state.lang === 'ml' ? 'Stock തികയില്ല:\n' : 'Not enough stock:\n') + list + (state.lang === 'ml' ? '\n\nഎന്നാലും വിൽക്കണോ?' : '\n\nSell anyway?'));
+  };
+  const record = recordBillAsSale;
+  recordBillAsSale = () => {
+    if (!isReprintBill && !checked && !okToSell()) return;
+    const taken = state.currentBill.map(i => ({ name: i.name, qty: Math.min(Number(i.qty), parseFloat(stockOf(i.name)?.qty) || 0) }));
+    /* ഒരേ സാധനം രണ്ട് വരിയിൽ വന്നാൽ */
+    const left = {};
+    taken.forEach(x => { const k = key(x.name); left[k] ??= parseFloat(stockOf(x.name)?.qty) || 0; x.qty = Math.min(x.qty, left[k]); left[k] -= x.qty; });
+    const n = state.transactions.length;
+    record();
+    if (state.transactions.length > n) { state.transactions.at(-1).deducted = taken; saveState(); }
+  };
+  const save = posSave;
+  posSave = method => {
+    if (cartItems().length && !okToSell()) return;
+    checked = true;
+    try { save(method); } finally { checked = false; }
+  };
+})();
+</script>
+<script>
+function setStockBuyPrice(id, value) {
+  const item = state.stock.find(x => x.id === id);
+  if (!item) return;
+  item.purchasePrice = Math.max(0, parseFloat(value) || 0);
+  saveState();
+}
+</script>
+<script>
+/* യഥാർത്ഥ ലാഭം = (വിറ്റ വില − വാങ്ങിയ വില) − ചെലവ്, ഇന്നത്തേത് */
+(() => {
+  const key = n => (n || '').trim().toLowerCase();
+  const buyOf = n => Number(state.stock.find(x => key(x.name) === key(n))?.purchasePrice) || 0;
+  const card = document.createElement('div');
+  card.id = 'profit-card';
+  card.className = 'bg-white rounded-2xl p-4 border border-gray-100 shadow-sm';
+  document.querySelector('#view-home > .grid').append(card);
+  const show = () => {
+    const today = new Date().toLocaleDateString('en-CA'), ml = state.lang === 'ml';
+    let gross = 0, unknown = 0, expense = 0;
+    state.transactions.forEach(t => {
+      if ((t.date || new Date(t.id).toLocaleDateString('en-CA')) !== today) return;
+      if (t.type !== 'income') { if (!t.purchase) expense += Number(t.amount) || 0; return; }
+      if (t.part) return;
+      if (!t.items?.length) { unknown += Number(t.amount) || 0; return; }
+      t.items.forEach(i => {
+        const buy = i.buy ?? buyOf(i.name), sale = i.qty * i.price;
+        if (buy > 0) gross += sale - i.qty * buy; else unknown += sale;
+      });
+    });
+    const net = +(gross - expense).toFixed(2);
+    card.innerHTML = `<p class="text-xs font-semibold text-gray-500">${ml ? 'ഇന്നത്തെ ലാഭം' : "Today's profit"}</p>
+      <p style="font-size:1.75rem;font-weight:800;color:${net < 0 ? '#dc2626' : '#10b981'}">${net < 0 ? '−' : ''}${formatCurrency(Math.abs(net))}</p>
+      <p class="text-[11px] text-gray-500">${ml ? 'സാധന ലാഭം' : 'Item margin'} ${formatCurrency(+gross.toFixed(2))} − ${ml ? 'ചെലവ്' : 'Expense'} ${formatCurrency(expense)}</p>
+      <button type="button" data-buy class="w-full mt-2 py-2 rounded-xl border border-gray-200 text-xs font-bold">＋ ${ml ? 'സാധനം വാങ്ങി' : 'Purchase'}</button>
+      ${unknown ? `<p class="text-[11px]" style="color:#d97706">${formatCurrency(unknown)} ${ml ? 'വിൽപ്പനയുടെ വാങ്ങിയ വില അറിയില്ല, ലാഭത്തിൽ ചേർത്തിട്ടില്ല' : 'of sales has no buying price and is not counted'}</p>` : ''}`;
+  };
+  card.onclick = e => {
+    const b = e.target.closest('[data-buy],[data-save]'); if (!b) return;
+    const ml = state.lang === 'ml';
+    if (b.hasAttribute('data-buy')) {
+      const box = 'w-full mt-2 px-3 py-2 rounded-xl border border-gray-200 text-sm text-gray-800 bg-white';
+      b.outerHTML = `<input id="buy-amt" type="number" min="0" inputmode="decimal" class="${box}" placeholder="${ml ? 'കൊടുത്ത തുക ₹' : 'Amount paid ₹'}"><input id="buy-note" class="${box}" placeholder="${ml ? 'എന്ത് വാങ്ങി / ആരിൽ നിന്ന്' : 'What / from whom'}"><button type="button" data-save class="w-full mt-2 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">${ml ? 'സേവ് ചെയ്യുക' : 'Save'}</button>`;
+      return;
+    }
+    const amount = Number(document.getElementById('buy-amt').value);
+    if (!(amount > 0)) return showToast(ml ? 'തുക കൊടുക്കൂ' : 'Enter the amount');
+    const now = new Date(), what = document.getElementById('buy-note').value.replace(/[<>"'`&]/g, '').trim();
+    state.transactions.push({ id: now.getTime(), type: 'expense', purchase: true, method: 'cash', amount,
+      desc: 'Purchase' + (what ? ': ' + what : ''), date: now.toLocaleDateString('en-CA'),
+      time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) });
+    saveState(); renderAll(); showToast(ml ? 'Purchase ചേർത്തു' : 'Purchase saved');
+  };
+  const record = recordBillAsSale;
+  recordBillAsSale = () => {
+    const n = state.transactions.length;
+    record();
+    if (state.transactions.length <= n) return;
+    /* വിറ്റ സമയത്തെ വാങ്ങിയ വില സൂക്ഷിക്കുന്നു */
+    state.transactions.at(-1).items?.forEach(i => { const b = buyOf(i.name); if (b > 0) i.buy = b; });
+    saveState(); show();
+  };
+  const dash = renderDashboard;
+  renderDashboard = () => { dash(); show(); };
+  show();
+})();
+</script>
+<style>
+#view-patta>:not(#np),#view-transactions>:not(#ns){display:none!important}
+#view-patta>#np,#view-transactions>#ns{display:block!important}
+.nx input,#nd input{width:100%;min-width:0;padding:10px;border-radius:10px;border:1px solid #c9c5e4;background:#fff;color:#111;font-size:14px}
+.nx input[readonly]{background:#eceaf6}
+.nx button,#nd button,#nd a{padding:10px 12px;border-radius:10px;border:1px solid #c9c5e4;font-size:13px;font-weight:700;display:inline-block}
+.nx .on,#nd .on,.nx .go,#nd .go{background:#6d4aee;color:#fff;border-color:#6d4aee}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.nx>*,#nd>*{margin-bottom:10px}
+.ln{display:flex;gap:8px;align-items:center;border-bottom:1px solid #8884;padding:8px 0}.ln>span{flex:1;min-width:0;overflow-wrap:anywhere}
+#nd{width:min(94vw,420px);max-height:88vh;border:0;border-radius:18px;padding:14px;background:#fff;color:#111}
+#nd::backdrop{background:#0009}
+body.dark-mode #nd{background:#151a2c;color:#eef}
+</style>
+<dialog id="nd"></dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id), nd = $('nd');
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const clean = v => String(v || '').replace(/[<>"'`&]/g, '').trim();
+  const T = (en, ml) => state.lang === 'ml' ? ml : en;
+  const money = v => formatCurrency(+Number(v || 0).toFixed(2));
+  const day = () => new Date().toLocaleDateString('en-CA');
+  const key = v => clean(v).toLowerCase();
+  const find = q => state.customers.filter(c => !q || key(c.name).includes(key(q)) || String(c.phone).includes(q.trim())).sort((a, b) => a.name.localeCompare(b.name));
+  const stockOf = n => state.stock.find(s => key(s.name) === key(n));
+  let tab = 'sale', cart = [], pay = 'cash', cust = null;
+
+  /* ---------- Sales page ---------- */
+  const ns = document.createElement('div'); ns.id = 'ns'; ns.className = 'nx';
+  $('view-transactions').prepend(ns);
+  const total = () => +cart.reduce((s, i) => s + i.qty * i.price, 0).toFixed(2);
+  const build = () => {
+    ns.innerHTML = `<div class="g2"><button data-a="tab" data-v="sale">${T('Sales', 'വിൽപ്പന')}</button><button data-a="tab" data-v="exp">${T('Expense', 'ചെലവ്')}</button></div>
+    <div id="s-sale" class="nx"><div style="display:flex;gap:8px"><input id="s-cust" list="s-cl" placeholder="${T('Customer name / number (optional)', 'Customer പേര് / നമ്പർ (നിർബന്ധമില്ല)')}" autocomplete="off"><button data-a="new" type="button" aria-label="New customer" style="white-space:nowrap">＋ Customer</button></div><datalist id="s-cl"></datalist>
+    <div style="display:flex;gap:8px"><input id="s-item" list="s-il" placeholder="${T('Search product', 'സാധനം തിരയുക')}" autocomplete="off"><button data-a="product" style="white-space:nowrap">＋ Product</button></div><datalist id="s-il"></datalist>
+    <div class="g3"><input id="s-qty" type="number" min="0" step="any" placeholder="${T('Qty', 'എണ്ണം')}"><input id="s-price" type="number" min="0" step="any" placeholder="${T('Price ₹', 'വില ₹')}"><input id="s-line" readonly placeholder="Total"></div>
+    <button data-a="add" style="width:100%">＋ ${T('Add item', 'സാധനം ചേർക്കുക')}</button><div id="s-cart"></div>
+    <div class="g2">${[['cash', 'Cash'], ['upi', 'UPI / GPay'], ['credit', T('Pattu', 'പറ്റ്')], ['split', T('Split payment', 'കുറച്ച് കുറച്ച്')]].map(([v, l]) => `<button data-a="pay" data-v="${v}">${l}</button>`).join('')}</div>
+    <div id="s-split" class="g2"><input id="s-c" type="number" min="0" placeholder="Cash ₹"><input id="s-u" type="number" min="0" placeholder="UPI ₹"></div><p id="s-rest" style="font-weight:700"></p>
+    <button data-a="save" class="go" style="width:100%">${T('Save bill', 'ബിൽ സേവ് ചെയ്യുക')}</button></div>
+    <div id="s-exp" class="nx"><input id="e-amt" type="number" min="0" placeholder="${T('Amount ₹', 'തുക ₹')}"><input id="e-note" placeholder="${T('What for?', 'എന്തിന്?')}"><button data-a="expense" class="go" style="width:100%">${T('Save expense', 'ചെലവ് സേവ് ചെയ്യുക')}</button></div>
+    <div id="s-list"></div>`;
+    ns.dataset.lang = state.lang; draw();
+  };
+  const draw = () => {
+    ns.querySelectorAll('[data-a="tab"]').forEach(b => b.classList.toggle('on', b.dataset.v === tab));
+    ns.querySelectorAll('[data-a="pay"]').forEach(b => b.classList.toggle('on', b.dataset.v === pay));
+    $('s-sale').style.display = tab === 'sale' ? '' : 'none'; $('s-exp').style.display = tab === 'exp' ? '' : 'none';
+    $('s-split').style.display = pay === 'split' ? '' : 'none';
+    $('s-cl').innerHTML = find('').map(c => `<option value="${h(c.name)}">`).join('');
+    $('s-il').innerHTML = state.stock.map(s => `<option value="${h(s.name)}">`).join('');
+    $('s-cart').innerHTML = cart.map((i, n) => `<div class="ln"><span>${h(i.name)}<br><small>${i.qty} ${h(i.unit)} × ${money(i.price)}</small></span><b>${money(i.qty * i.price)}</b><button data-a="drop" data-v="${n}">✕</button></div>`).join('') + `<p style="font-size:22px;font-weight:800;text-align:right">Total ${money(total())}</p>`;
+    const paid = (Number($('s-c').value) || 0) + (Number($('s-u').value) || 0);
+    $('s-rest').textContent = pay === 'split' ? `${T('Goes to Pattu', 'പറ്റിൽ ചേരുന്നത്')}: ${money(total() - paid)}` : '';
+    $('s-list').innerHTML = `<b>${T("Today's entries", 'ഇന്നത്തേത്')}</b>` + state.transactions.filter(t => t.date === day() && !t.part).reverse().map(t => `<div class="ln"><span>${h(t.desc)}<br><small>${h(t.customerName || (t.type === 'income' ? 'Walk-in customer' : ''))} ${h(t.time)} · ${t.method === 'credit' ? T('Pattu', 'പറ്റ്') : h(t.method || '')}</small></span><b style="color:${t.type === 'income' ? '#10b981' : '#dc2626'}">${money(t.billTotal || t.amount + state.transactions.filter(p => p.part === t.id).reduce((s, p) => s + p.amount, 0))}</b>${t.items?.length ? `<button data-a="bill" data-v="${t.id}" aria-label="Bill">🧾</button>` : ''}<button data-a="del" data-v="${t.id}" aria-label="Delete">✕</button></div>`).join('');
+  };
+  const addCustomer = (name, phone, amount = 0, note = '') => {
+    const c = { id: Date.now(), name, phone: phone || '0000000000', balance: amount, lastDate: day(), note, history: amount > 0 ? [{ date: day(), type: 'credit', amount, note: note || T('Opening balance', 'പഴയ ബാക്കി') }] : [] };
+    state.customers.unshift(c); saveState(); renderAll(); return c;
+  };
+  const save = () => {
+    if (!cart.length) return showToast(T('Add items first', 'ആദ്യം സാധനം ചേർക്കൂ'));
+    const sum = total();
+    let cash = 0, upi = 0;
+    if (pay === 'cash') cash = sum; else if (pay === 'upi') upi = sum;
+    else if (pay === 'split') { cash = Number($('s-c').value) || 0; upi = Number($('s-u').value) || 0; }
+    const paid = +(cash + upi).toFixed(2), due = +(sum - paid).toFixed(2);
+    if (cash < 0 || upi < 0 || due < 0) return showToast(T('Paid is more than the total', 'അടച്ച തുക total-ലും കൂടുതലാണ്'));
+    const typed = $('s-cust').value.trim();
+    const c = same(typed);
+    if (due > 0 && !c) return pick();
+    const short = cart.filter(i => stockOf(i.name) && cart.filter(x => key(x.name) === key(i.name)).reduce((s, x) => s + x.qty, 0) > (Number(stockOf(i.name).qty) || 0));
+    if (short.length && !confirm(T('Not enough stock. Sell anyway?', 'Stock തികയില്ല. എന്നാലും വിൽക്കണോ?'))) return;
+    const now = new Date(), id = now.getTime(), items = cart.map(i => ({ ...i }));
+    const deducted = items.map(i => {
+      const s = stockOf(i.name); if (!s) return { name: i.name, qty: 0 };
+      if (s.purchasePrice > 0) i.buy = Number(s.purchasePrice);
+      const q = Math.min(i.qty, Number(s.qty) || 0); s.qty = +((Number(s.qty) || 0) - q).toFixed(2);
+      s.status = s.qty <= 0 ? 'out' : s.qty <= (Number(s.lowStockAlert) || 0) ? 'low' : 'in';
+      return { name: i.name, qty: q };
+    });
+    const name = c?.name || (/^\d+$/.test(typed) ? '' : clean(typed)), phone = c && c.phone !== '0000000000' ? c.phone : (/^\d+$/.test(typed) ? typed : '');
+    const base = { type: 'income', date: day(), time: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }), customerName: name, customerPhone: phone };
+    const desc = items.map(i => `${i.name} (${i.qty} ${i.unit})`).join(', ');
+    const method = paid === 0 ? 'credit' : cash > 0 ? 'cash' : 'upi';
+    state.billSeq = (state.billSeq || 0) + 1;
+    state.transactions.push({ ...base, id, method, desc, items, deducted, billNo: state.billSeq, amount: paid === 0 ? sum : cash > 0 ? cash : upi, billTotal: sum, paid, due, custId: c?.id });
+    if (cash > 0 && upi > 0) state.transactions.push({ ...base, id: id + 1, part: id, method: 'upi', amount: upi, desc: 'UPI: Bill ' + state.billSeq });
+    if (due > 0) {
+      c.balance = +((Number(c.balance) || 0) + due).toFixed(2); c.lastDate = day();
+      (c.history = c.history || []).unshift({ date: day(), type: 'credit', amount: due, total: sum, billId: id, note: desc, items });
+    }
+    cart = []; cust = null; pay = 'cash'; ['s-cust', 's-c', 's-u'].forEach(i => $(i).value = '');
+    saveState(); renderAll(); makeBillFromTx(id);
+  };
+  const same = v => v ? state.customers.find(x => key(x.name) === key(v) || x.phone === v) : null;
+  const show = html => { nd.innerHTML = `<button data-a="close">← </button>` + html; if (!nd.open) nd.showModal(); };
+  const pick = () => {
+    const typed = $('s-cust').value.trim(), found = same(typed);
+    if (found) { cust = found; $('s-cust').value = found.name; if (nd.open) nd.close(); return showToast(T('Pattu: ', 'പറ്റ്: ') + found.name); }
+    if (typed && !find(typed).length) return fresh(typed);
+    show(`<h3><b>${T('Choose Pattu customer', 'പറ്റ് customer')}</b></h3><div style="display:flex;gap:8px"><input id="p-q" placeholder="${T('Search name / phone', 'പേര് / നമ്പർ')}"><button data-a="new" style="white-space:nowrap">＋ New</button></div><div id="p-list"></div>`);
+    $('p-q').value = typed;
+    list();
+  };
+  const fresh = typed => {
+    show(`<h3><b>${T('New customer', 'പുതിയ customer')}</b></h3><input id="c-name" placeholder="${T('Name', 'പേര്')}"><input id="c-phone" type="tel" placeholder="Phone"><input id="c-amt" type="number" min="0" placeholder="${T('Old balance ₹ (if any)', 'പഴയ ബാക്കി ₹ (ഉണ്ടെങ്കിൽ)')}"><input id="c-note" placeholder="Notes"><button class="go" data-a="create" style="width:100%">Save customer</button>`);
+    if (!same(typed)) $(/^\d+$/.test(typed) ? 'c-phone' : 'c-name').value = typed;
+  };
+  const list = () => $('p-list').innerHTML = find($('p-q').value).map(c => `<div class="ln"><span>${h(c.name)}<br><small>${h(c.phone)}</small></span><b>${money(c.balance)}</b><button class="go" data-a="choose" data-v="${c.id}">✓</button></div>`).join('');
+
+  /* ---------- Pattu page ---------- */
+  const np = document.createElement('div'); np.id = 'np'; np.className = 'nx';
+  $('view-patta').prepend(np);
+  const rows = () => {
+    const q = $('n-q').value;
+    $('n-list').innerHTML = find(q).filter(c => q || c.balance > 0).map(c => `<div class="ln"><span data-a="open" data-v="${c.id}" style="cursor:pointer"><b>${h(c.name)}</b><br><small>${h(c.phone)}</small></span><b style="color:#dc2626">${money(c.balance)}</b><button data-a="wa" data-v="${c.id}">WhatsApp</button><button class="go" data-a="open" data-v="${c.id}">›</button></div>`).join('');
+  };
+  const pattu = () => {
+    if (np.dataset.lang !== state.lang) { np.innerHTML = `<div id="n-total"></div><input id="n-q" placeholder="${T('Search name or phone number', 'പേര് / ഫോൺ നമ്പർ തിരയുക')}"><div id="n-list"></div>`; np.dataset.lang = state.lang; }
+    $('n-total').innerHTML = `<p>${T('Total pending', 'ആകെ കിട്ടാനുള്ളത്')}</p><p style="font-size:30px;font-weight:800;color:#dc2626">${money(state.customers.reduce((s, c) => s + Math.max(0, c.balance), 0))}</p>`;
+    rows();
+  };
+  /* ഓരോ ബില്ലിലും ബാക്കി എത്ര: തിരഞ്ഞെടുത്ത ബില്ലിന് ആദ്യം, ബാക്കി പഴയതിൽ നിന്ന് */
+  const bills = c => {
+    const hist = c.history || [];
+    hist.forEach((x, n) => x.hid ??= `h${c.id}-${hist.length - n}`);
+    const out = hist.filter(x => x.type === 'credit').reverse().map(x => ({ x, left: Number(x.amount) }));
+    let free = 0;
+    hist.filter(x => x.type === 'payment').forEach(p => {
+      let rest = Number(p.amount);
+      (p.bills || []).forEach(id => { const b = out.find(o => o.x.hid === id); if (!b) return; const u = Math.min(b.left, rest); b.left -= u; rest -= u; });
+      free += rest;
+    });
+    out.forEach(b => { const u = Math.min(b.left, free); b.left = +(b.left - u).toFixed(2); free -= u; });
+    return out;
+  };
+  let who = null;
+  const detail = () => {
+    const c = state.customers.find(x => x.id === who), all = bills(c);
+    const got = (c.history || []).filter(x => x.type === 'payment' && x.method !== 'void').reduce((s, x) => s + Number(x.amount), 0);
+    show(`<h3><b>${h(c.name)}</b> <small>${h(c.phone)}</small></h3>
+    <div class="g3"><span>${T('Bought', 'വാങ്ങിയത്')}<br><b>${money(all.reduce((s, b) => s + Number(b.x.amount), 0))}</b></span><span>${T('Paid', 'തന്നത്')}<br><b style="color:#10b981">${money(got)}</b></span><span>${T('Balance', 'ബാക്കി')}<br><b style="color:#dc2626">${money(c.balance)}</b></span></div>
+    <button data-a="all">${T('Select all', 'എല്ലാം select')}</button> <button data-a="wa" data-v="${c.id}">WhatsApp</button>
+    <div>${all.slice().reverse().map(({ x, left }) => `<label class="ln">${left > 0 ? `<input type="checkbox" data-bill="${x.hid}" data-left="${left}" style="width:20px">` : '✅'}<span>${h(x.date)}<br><small>${h(x.items ? x.items.map(i => `${i.name} ${i.qty}×${i.price}`).join(', ') : x.note)}</small></span><b>${money(x.amount)}<br><small>${left > 0 ? T('due ', 'ബാക്കി ') + money(left) : T('paid', 'അടച്ചു')}</small></b></label>`).join('')}
+    ${(c.history || []).filter(x => x.type === 'payment').map(x => `<div class="ln"><span>${h(x.date)}<br><small>${x.method === 'void' ? T('Bill deleted', 'ബിൽ delete ചെയ്തു') : T('Payment received', 'തന്ന തുക') + ' · ' + h(x.method || 'cash')}</small></span><b style="color:#10b981">−${money(x.amount)}</b></div>`).join('')}</div>
+    <input id="r-amt" type="number" min="0" placeholder="${T('Amount received ₹', 'കിട്ടിയ തുക ₹')}"><div class="g2"><button class="go" data-a="got" data-v="cash">Cash ✓</button><button class="go" data-a="got" data-v="upi">UPI ✓</button></div>`);
+  };
+  const whatsapp = c => {
+    const due = bills(c).filter(b => b.left > 0).map(b => `${b.x.date}: ${money(b.left)}`).join('\n');
+    const p = String(c.phone || '').replace(/\D/g, '');
+    window.open(`https://wa.me/${/[1-9]/.test(p) ? waNumber(p) : ''}?text=${encodeURIComponent(`${c.name}\n${due}\n${T('Total balance', 'ആകെ ബാക്കി')}: ${money(c.balance)}\n${localStorage.getItem('enteKadaShopName') || t('appName')}`)}`, '_blank');
+  };
+
+  const click = e => {
+    const el = e.target.closest('[data-a]'); if (!el) return;
+    const a = el.dataset.a, v = el.dataset.v, id = Number(v);
+    if (a === 'tab') tab = v;
+    if (a === 'pay') { pay = v; if (v === 'credit') { draw(); return pick(); } }
+    if (a === 'product') return $('modal-add-stock').classList.remove('hidden');
+    if (a === 'add') {
+      const name = clean($('s-item').value), qty = Number($('s-qty').value), price = Number($('s-price').value);
+      if (!name || !(qty > 0) || !(price > 0)) return showToast(T('Enter product, qty and price', 'സാധനം, എണ്ണം, വില കൊടുക്കൂ'));
+      cart.push({ id: Date.now(), name, qty, price, unit: stockOf(name)?.unit || 'pcs' });
+      ['s-item', 's-qty', 's-price', 's-line'].forEach(i => $(i).value = ''); $('s-price').readOnly = false;
+    }
+    if (a === 'drop') cart.splice(id, 1);
+    if (a === 'save') return save();
+    if (a === 'expense') {
+      const amt = Number($('e-amt').value); if (!(amt > 0)) return showToast(T('Enter the amount', 'തുക കൊടുക്കൂ'));
+      leoTx('expense', 'cash', amt, clean($('e-note').value) || 'Expense'); $('e-amt').value = $('e-note').value = ''; saveState(); renderAll();
+    }
+    if (a === 'bill') return makeBillFromTx(id);
+    if (a === 'del') {
+      if (!confirm(T('Delete this entry?', 'ഇത് delete ചെയ്യണോ?'))) return;
+      state.transactions.filter(x => x.part === id).forEach(x => deleteTx(x.id)); deleteTx(id);
+    }
+    if (a === 'close') return nd.close();
+    if (a === 'choose') { cust = state.customers.find(c => c.id === id); $('s-cust').value = cust.name; nd.close(); }
+    if (a === 'new') return fresh($('s-cust').value.trim());
+    if (a === 'create') {
+      const name = clean($('c-name').value); if (!name) return showToast(T('Enter the name', 'പേര് കൊടുക്കൂ'));
+      if (state.customers.some(c => key(c.name) === key(name))) return showToast(T('This name already exists', 'ഈ പേര് ഉണ്ട്'));
+      cust = addCustomer(name, clean($('c-phone').value), Math.max(0, Number($('c-amt').value) || 0), clean($('c-note').value));
+      $('s-cust').value = cust.name; nd.close();
+    }
+    if (a === 'open') { who = id; return detail(); }
+    if (a === 'wa') return whatsapp(state.customers.find(c => c.id === id));
+    if (a === 'all') { nd.querySelectorAll('[data-bill]').forEach(x => x.checked = true); return sumChecked(); }
+    if (a === 'got') {
+      const c = state.customers.find(x => x.id === who), amt = Number($('r-amt').value);
+      if (!(amt > 0) || amt > c.balance + 0.001) return showToast(T('Enter an amount up to the balance', 'ബാക്കി വരെയുള്ള തുക കൊടുക്കൂ'));
+      c.history.unshift({ date: day(), type: 'payment', amount: amt, method: v, bills: [...nd.querySelectorAll('[data-bill]:checked')].map(x => x.dataset.bill) });
+      c.balance = +(c.balance - amt).toFixed(2); c.lastDate = day(); saveState(); renderAll(); return detail();
+    }
+    draw();
+  };
+  const sumChecked = () => $('r-amt').value = +[...nd.querySelectorAll('[data-bill]:checked')].reduce((s, x) => s + Number(x.dataset.left), 0).toFixed(2) || '';
+  ns.addEventListener('click', click); np.addEventListener('click', click); nd.addEventListener('click', click);
+  nd.addEventListener('input', e => { if (e.target.id === 'p-q') list(); if (e.target.dataset.bill) sumChecked(); });
+  np.addEventListener('input', rows);
+  ns.addEventListener('input', e => {
+    if (e.target.id === 's-item') {
+      const s = stockOf(e.target.value), fixed = Number(s?.sellingPrice) > 0;
+      $('s-price').value = fixed ? s.sellingPrice : ''; $('s-price').readOnly = fixed;
+    }
+    $('s-line').value = (Number($('s-qty').value) || 0) * (Number($('s-price').value) || 0) || '';
+    if (e.target.id === 's-c' || e.target.id === 's-u') draw();
+  });
+  const rt = renderTransactions, rp = renderPatta;
+  renderTransactions = () => { rt(); ns.dataset.lang === state.lang ? draw() : build(); };
+  renderPatta = () => { rp(); pattu(); };
+  build(); pattu();
+})();
+</script>
+<style>
+#sg{margin:-6px 0 10px;border:1px solid #c9c5e4;border-radius:10px;max-height:220px;overflow-y:auto}
+#ns #sg button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid #8883;border-radius:0;text-align:left}
+</style>
+<script>
+(() => {
+  const ns = document.getElementById('ns');
+  const h = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const low = v => String(v || '').toLowerCase().trim();
+  const hide = () => document.getElementById('sg')?.remove();
+  const set = (id, value) => { const el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const suggest = input => {
+    hide();
+    const cust = input.id === 's-cust', q = low(input.value);
+    if (!q) return;
+    const list = (cust ? state.customers.filter(c => low(c.name).includes(q) || String(c.phone).includes(q)) : state.stock.filter(s => low(s.name).includes(q)))
+      .sort((a, b) => low(b.name).startsWith(q) - low(a.name).startsWith(q) || a.name.localeCompare(b.name)).slice(0, 30);
+    const box = document.createElement('div'); box.id = 'sg';
+    box.innerHTML = list.map(x => `<button type="button" data-pick="${h(x.name)}"><span>${h(x.name)}</span><small>${cust ? h(x.phone === '0000000000' ? '' : x.phone) : `${formatCurrency(x.sellingPrice || 0)} · stock ${h(x.qty)}`}</small></button>`).join('')
+      || `<p style="padding:10px;font-size:13px">${state.lang === 'ml' ? 'കണ്ടെത്തിയില്ല' : 'Not found'}</p>`;
+    input.parentElement.after(box);
+    box.onclick = e => {
+      const b = e.target.closest('[data-pick]'); if (!b) return;
+      set(input.id, b.dataset.pick); hide();
+      if (!cust) document.getElementById('s-qty').focus();
+    };
+  };
+  const on = e => {
+    if (e.target.id !== 's-cust' && e.target.id !== 's-item') return;
+    e.target.removeAttribute('list');
+    if (e.isTrusted) suggest(e.target);
+  };
+  ns.addEventListener('focusin', on); ns.addEventListener('input', on);
+  document.addEventListener('click', e => { if (!e.target.closest('#sg,#s-cust,#s-item')) hide(); });
+
+  /* ＋ Product: സേവ് ചെയ്താൽ ആ സാധനം sales-ൽ വരും */
+  const addStock = handleAddStock;
+  handleAddStock = e => {
+    const name = document.getElementById('stock-name-input').value.trim();
+    addStock(e);
+    if (name && !document.getElementById('view-transactions').classList.contains('hidden')) {
+      set('s-item', name); document.getElementById('s-qty').focus();
+    }
+  };
+
+  /* WhatsApp: customer-ന്റെ നമ്പറിലേക്ക് നേരിട്ട് message */
+  const old = document.getElementById('bill-wa-direct-link'), wa = old.cloneNode(true);
+  old.replaceWith(wa);
+  wa.addEventListener('click', e => {
+    e.preventDefault();
+    const p = (document.getElementById('bill-cust-phone').value || '').replace(/\D/g, '');
+    window.open(`https://wa.me/${/[1-9]/.test(p) && p.length >= 10 ? waNumber(p) : ''}?text=${encodeURIComponent(buildCurrentBillText())}`, '_blank');
+  });
+})();
+</script>
 </body>
 </html>
