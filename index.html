@@ -276,6 +276,21 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
 <style>#bill-paid{display:none!important}</style>
 </head>
 <body class="text-gray-800 antialiased flex flex-col min-h-screen md:flex-row">
+<style>
+#intro{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 40%,#4c2fb8,#160b3d 70%);color:#fff;font-family:sans-serif;animation:introOut .5s ease 1.9s forwards}
+#intro img{width:128px;height:128px;border-radius:28px;box-shadow:0 0 45px #a78bfa;animation:introPop .8s cubic-bezier(.2,1.6,.4,1) both}
+#intro b{font-size:28px;animation:introUp .6s ease .5s both}
+#intro i{width:140px;height:4px;border-radius:4px;background:#34d399;transform-origin:left;animation:introBar 1.2s ease .6s both}
+@keyframes introPop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes introUp{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes introBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes introOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#intro *{animation:none!important}}
+@media print{#intro{display:none!important}}
+</style>
+<div id="intro" aria-hidden="true" onclick="this.remove()"><img src="icon-192.png" alt=""><b id="intro-name">എന്റെ കട</b><i></i></div>
+<script>try{var n=localStorage.getItem('enteKadaShopName');if(n)document.getElementById('intro-name').textContent=n}catch(e){}setTimeout(function(){var i=document.getElementById('intro');if(i)i.remove()},2500)</script>
+
 
     <!-- Desktop Fixed Left Sidebar Navigation -->
     <aside class="hidden md:flex md:flex-col md:w-64 md:fixed md:inset-y-0 bg-white border-r border-gray-200 z-30 shadow-sm">
@@ -484,7 +499,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
                 </div>
             </section>
 
-            <!-- 2. PATTA / CREDIT BOOK VIEW -->
+            <!-- 2. PATTU / CREDIT BOOK VIEW -->
             <section id="view-patta" class="hidden fade-in space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl shadow-sm border border-gray-100">
                     <div>
@@ -2678,7 +2693,9 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             `).join('');
         }
 
-        function renderStock() {
+        // items being edited stay in place until the filter or page is changed
+const stockKeep = new Set();
+function renderStock() {
             const totalCount = state.stock.length;
             const inCount = state.stock.filter(s => s.status === 'in').length;
             const lowCount = state.stock.filter(s => s.status === 'low').length;
@@ -2724,7 +2741,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
             const filtered = state.stock.filter(item => {
                 const matchSearch = !query || matchesSmartQuery(`${item.name || ''} ${item.category || ''}`, query);
                 const matchCat = activeStockCategory === 'all' || (item.category || '').toLowerCase().includes(activeStockCategory.toLowerCase());
-                const matchStatus = activeStockStatus === 'all' || item.status === activeStockStatus;
+                const matchStatus = activeStockStatus === 'all' || item.status === activeStockStatus || stockKeep.has(item.id);
                 return matchSearch && matchCat && matchStatus;
             });
 
@@ -2782,6 +2799,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
         }
 
         function setStockQtyDirect(id, val) {
+    stockKeep.add(id);
             const item = state.stock.find(s => s.id === id);
             if (!item) return;
             const alertQty = parseFloat(item.lowStockAlert) || 0;
@@ -2803,6 +2821,7 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
         }
 
         function adjustStockQty(id, delta) {
+    stockKeep.add(id);
             const item = state.stock.find(s => s.id === id);
             if (!item) return;
             const currentQty = parseFloat(item.qty) || 0;
@@ -3760,11 +3779,13 @@ background:radial-gradient(circle at 50% 100%,#151a2c 0 calc(var(--r) - 40px),#8
         }
 
         function setStockCategoryFilter(catId) {
+    stockKeep.clear();
             activeStockCategory = catId;
             renderStock();
         }
 
         function setStockStatusFilter(statusId) {
+    stockKeep.clear();
             activeStockStatus = statusId;
             renderStock();
         }
@@ -6206,7 +6227,7 @@ addEventListener('load', () => {
       s + (h.date === r.today && h.type === 'credit' && !h.lent && h.method !== 'void' && !/^Opening balance/.test(h.note || '') ? Number(h.amount) || 0 : 0), 0), 0);
     return r;
   };
-  const label = () => state.lang === 'ml' ? 'ഇന്ന് പറ്റ് കൊടുത്തത്' : 'Patta given today';
+  const label = () => state.lang === 'ml' ? 'ഇന്ന് പറ്റ് കൊടുത്തത്' : 'Pattu given today';
   const summary = updateShiftClosingSummary;
   updateShiftClosingSummary = (...a) => {
     const out = summary(...a), patta = document.getElementById('sc-patta');
@@ -6221,5 +6242,56 @@ addEventListener('load', () => {
   };
 });
 </script>
+<style>
+/* popups: blur and dim whatever is behind, and outline the popup */
+dialog::backdrop, [id^="modal-"]:not(.hidden), #bill-modal {
+  background-color: rgba(8,6,28,.6) !important;
+  -webkit-backdrop-filter: blur(9px) !important; backdrop-filter: blur(9px) !important;
+}
+dialog[open], [id^="modal-"]:not(.hidden) > * { box-shadow: 0 0 0 1px rgba(167,139,250,.45), 0 18px 50px rgba(0,0,0,.55) !important; }
+</style>
+<script>
+(() => {
+  const H = [
+    ['വിൽപന (Sales)','Sales','സാധനത്തിന്റെ പേര് അടിച്ച് തിരഞ്ഞെടുക്കുക, എണ്ണം കൊടുത്ത് ചേർക്കുക. Cash / GPay / പറ്റ് തിരഞ്ഞെടുത്ത് സേവ് ചെയ്യുക. തുക മാത്രമായും ചേർക്കാം.','Type an item name, pick it, enter the quantity and add it. Choose Cash / GPay / Pattu and save. You can also enter just an amount.'],
+    ['ബിൽ','Bill','ബിൽ Print, PDF, ചിത്രം, WhatsApp ആയി എടുക്കാം. കുറച്ച് തുക മാത്രം അടച്ചാൽ ബാക്കി പറ്റിൽ ചേരും.','Print a bill or send it as PDF, image or WhatsApp. If only part is paid, the rest goes to Pattu.'],
+    ['പറ്റ്','Pattu (credit)','Customer-ന്റെ പറ്റും അടവും ചേർക്കാം. History-ൽ സാധനങ്ങളും ബാക്കിയും കാണാം. WhatsApp ഓർമ്മപ്പെടുത്തൽ അയക്കാം.','Record credit and repayments. History shows items and balance. Send WhatsApp reminders.'],
+    ['സ്റ്റോക്ക്','Stock','സാധനം, വില, എണ്ണം ചേർക്കുക. വിൽക്കുമ്പോൾ തനിയെ കുറയും. തീരാറായവ അറിയാം.','Add items with price and quantity. Stock reduces on sale and low items are flagged.'],
+    ['ചെലവ്','Expense','Sales page-ലെ ചെലവ് tab-ൽ കടയിലെ ചെലവുകൾ ചേർക്കുക.','Add shop expenses in the Expense tab on the Sales page.'],
+    ['Closing കണക്ക്','Closing','Opening cash കൊടുത്താൽ പെട്ടിയിലെ തുക, UPI, ചെലവ്, ഇന്ന് കൊടുത്ത പറ്റ് എന്നിവ കാണാം. ചിട്ടി ഇതിൽ കൂട്ടില്ല.','Enter opening cash to see cash in drawer, UPI, expenses and pattu given today. Chitti is not included.'],
+    ['റിപ്പോർട്ട്','Report','തീയതി തിരിച്ച് കണക്കുകൾ കാണാം, download / print ചെയ്യാം.','See figures by date, download or print them.'],
+    ['ചിട്ടി / കുറി','Chitti / Kuri','അംഗങ്ങളെ ചേർത്ത് അടവ് രേഖപ്പെടുത്താം, statement എടുക്കാം.','Add members, record payments and get statements.'],
+    ['Calculator, Notepad','Calculator, Notepad','+ button-ൽ. Calculator അവസാന 50 കണക്കുകൾ ഓർക്കും. Notes കാണാം, download ചെയ്യാം.','Under the + button. The calculator keeps the last 50 sums. Notes can be viewed and downloaded.'],
+    ['Reminder, Alerts','Reminder, Alerts','തീയതി വെച്ച് ഓർമ്മപ്പെടുത്തൽ ചേർക്കാം. Sound ON / OFF ആക്കാം. App തുറന്നിരിക്കുമ്പോൾ മാത്രമേ alert വരൂ.','Add dated reminders and turn sound on or off. Alerts appear only while the app is open.'],
+    ['Supplier, Expiry','Supplier, Expiry','Supplier-ക്ക് കൊടുത്തതും ബാക്കിയും, സാധനങ്ങളുടെ expiry തീയതിയും സൂക്ഷിക്കാം. ചുവപ്പ്: കഴിഞ്ഞു. ഓറഞ്ച്: 7 ദിവസത്തിനകം.','Track supplier payments and dues, and expiry dates. Red: expired. Orange: within 7 days.'],
+    ['Leo AI','Leo AI','Robot button അമർത്തി type ചെയ്യുകയോ mic-ൽ പറയുകയോ ചെയ്യാം. ഉദാ: "രാജുവിന് 200 പറ്റ്", "1500 GPay കിട്ടി", "undo". AI-ക്ക് internet വേണം.','Tap the robot button and type or speak, e.g. "Raju 200 patt", "1500 GPay", "undo". The AI needs internet.'],
+    ['Undo, Back','Undo, Back','Delete ചെയ്താൽ Undo button വരും. Back അമർത്തിയാൽ ഒരു step പിന്നോട്ട് പോകും.','After a delete an Undo button appears. Back goes one step.'],
+    ['ഭാഷ, Theme, പേര്','Language, theme, name','മലയാളം / English, രാത്രി mode മാറ്റാം. More menu-ൽ ✏️ അമർത്തി കടയുടെ പേര് മാറ്റാം.','Switch language and night mode. Tap ✏️ in the More menu to change the shop name.'],
+    ['Stock നിറങ്ങൾ','Stock colours','പച്ച: സ്റ്റോക്ക് ഉണ്ട്. ഓറഞ്ച്: തീരാറായി. ചുവപ്പ്: തീർന്നു.','Green: in stock. Orange: running low. Red: out of stock.'],
+    ['സാധനങ്ങളുടെ list','Built-in item list','കടയിലെ സാധനങ്ങൾ category തിരിച്ച് Stock page-ൽ തയ്യാറായി ഉണ്ട്. വിലയും എണ്ണവും കൊടുത്താൽ മതി.','Common shop items are already listed by category on the Stock page. Just add price and quantity.'],
+    ['Light / Night mode','Light / Night mode','രണ്ട് theme ഉണ്ട്. മുകളിലെ സൂര്യൻ / ചന്ദ്രൻ button അമർത്തി Day (Light) അല്ലെങ്കിൽ Night mode ആക്കാം.','There are two themes. Use the sun / moon button at the top to switch between day (light) and night mode.'],
+    ['രണ്ട് ഭാഷ','Two languages','മലയാളവും English-ഉം ഉണ്ട്. ഭാഷ button അമർത്തി മാറ്റാം.','Malayalam and English are available. Use the language button to switch.'],
+    ['WhatsApp Reminder','WhatsApp reminder','പറ്റ് page-ൽ customer-ന്റെ WhatsApp button അമർത്തിയാൽ ബാക്കി തുകയുള്ള ഓർമ്മപ്പെടുത്തൽ തയ്യാറാകും. Send നിങ്ങൾ അമർത്തണം. വിദേശ number-ന് + country code കൊടുക്കുക.','On the Pattu page tap a customer’s WhatsApp button to prepare a balance reminder, then press Send. Add + and the country code for numbers abroad.'],
+    ['ബിൽ PDF Download','Bill PDF download','ബിൽ preview തുറന്ന് PDF save അമർത്തുക. ചിത്രമായും save ചെയ്യാം.','Open the bill preview and save it as PDF. You can also save it as an image.'],
+    ['Quick Calculator','Quick calculator','Calculator button അമർത്തി വേഗം കണക്ക് കൂട്ടാം. Back അമർത്തിയാൽ തിരിച്ചു വരും.','Tap the calculator button for quick sums. Press back to return.'],
+    ['ശ്രദ്ധിക്കുക','Important','കണക്കുകൾ ഈ device-ൽ മാത്രമാണ്. ഇടയ്ക്ക് backup എടുക്കുക. Browser data clear ചെയ്താൽ നഷ്ടപ്പെടും.','Your records are only on this device. Take backups often. Clearing browser data erases them.']
+  ];
+  const open = openMoreInfoModal;
+  openMoreInfoModal = section => {
+    open(section);
+    if (section !== 'help') return;
+    const ml = state.lang === 'ml', list = document.createElement('div'); list.id = 'help-list'; list.className = 'space-y-3 text-xs leading-relaxed';
+    H.forEach(([titleMl, titleEn, textMl, textEn], n) => {
+      const card = document.createElement('div'), head = document.createElement('p'), body = document.createElement('p');
+      card.style.cssText = 'padding:12px;border-radius:12px;border:1px solid rgba(139,92,246,.45);background:rgba(139,92,246,.1);color:inherit';
+      head.style.cssText = 'font-weight:700;margin-bottom:4px'; head.textContent = `${n + 1}. ${ml ? titleMl : titleEn}`; body.textContent = ml ? textMl : textEn;
+      card.append(head, body); list.append(card);
+    });
+    document.getElementById('more-info-title').textContent = ml ? 'സഹായം' : 'Help & FAQ';
+    document.getElementById('more-info-body').replaceChildren(list);
+  };
+})();
+</script>
+<script>addEventListener('load', () => { const go = switchTab; switchTab = id => { if (id !== activeTab) stockKeep.clear(); return go(id); }; });</script>
 </body>
 </html>
